@@ -51,6 +51,13 @@ Coverage gate: acsim ≥ 80% (`pyproject.toml` → `[tool.coverage.report]`).
 
 ## Status
 
-Software phases 1–18 of the HORUS directive are complete (146 tests).
+Software phases 1–18 complete; finalization stages include variable
+timesteps (exact partial final step), time-interpolated weather,
+ASHRAE Guideline 14 calibration metrics (`n-p` corrected), Monte Carlo
+uncertainty with CSV/JSON export, a 7-page Persian Streamlit dashboard
+with 3D room preview, and hardened EPW/CSV loaders. Test count and
+coverage are reported in `docs/PROJECT_STATUS.md`.
+
 Hardware validation (ESP32 compile/bench IR test, power-meter A/B) is
-the next stage — see `docs/HORUS_DIRECTIVE_FINAL.md`.
+the next stage — see `docs/HORUS_DIRECTIVE_FINAL.md`. No `LICENSE` file
+exists yet; the license choice is a pending user decision.

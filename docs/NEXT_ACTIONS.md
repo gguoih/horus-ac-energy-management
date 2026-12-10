@@ -43,6 +43,15 @@
 - ~~تحلیل عدم‌قطعیت Monte Carlo~~ — DONE (`acsim/uncertainty.py`؛ پهنای فرضی ASSUMED)
 - ~~تست دائمی AppTest داشبورد~~ — DONE (`tests/test_dashboard_apptest.py`)
 - ~~پوشش تست EPW/CSV~~ — DONE (EPW ‎۹۸٪، CSV ‎۹۵٪؛ باگ واقعی `get_design_day` در pandas جدید رفع شد)
+- ~~درجه آزادی n-p و کیفیت داده در کالیبراسیون~~ — DONE (`compute_metrics(..., n_predictors=0)` + `pair_by_timestamp_with_quality` + UI)
+- ~~گام زمانی متغیر (گام پایانی جزئی) و درون‌یابی زمانی آب‌وهوا~~ — DONE (`build_step_schedule`، `weather_source`)
+- ~~Monte Carlo پیشرفته (یکنواخت/کران/ثبت خطا/خروجی)~~ — DONE (`acsim/uncertainty.py`)
+- ~~صفحات عدم‌قطعیت/تنظیمات و دانلود گزارش داشبورد~~ — DONE (`app.py` + `.streamlit/config.toml`؛ AppTest هر ۷ صفحه سبز)
+- ~~معماری تجهیزات و نقشه راه سه‌بعدی~~ — DONE (`docs/EQUIPMENT_ARCHITECTURE.md`، `docs/VISUAL_3D_ROADMAP.md`؛ بدون دانلود دارایی)
+- ~~کلیدهای اختیاری انرژی/وضعیت تله‌متری ESP32~~ — DONE (`acsim/esp32_link.py` + فیلدهای `SensorMeasurement`)
+- ~~`.env.example`، پویش راز، untrack زائدها، CI ‏coverage/compile، READMEها، تست پذیرش E2E~~ — DONE (Stage 9؛ LICENSE همچنان نیازمند تصمیم کاربر)
+
+می‌مانند: انتخاب LICENSE (پیشنهاد Apache-2.0)، کامپایل/بنچ سخت‌افزار (H-1…H-6)، push به GitHub پس از `gh auth login`، و لاگین Cloudflare (N-2).
 
 ## ۴. دستورهای تأیید سریع (پس از هر تغییر)
 
