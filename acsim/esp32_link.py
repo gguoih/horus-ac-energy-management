@@ -28,6 +28,22 @@ def _optional_float(value: object, field_name: str) -> float | None:
     return float(value)
 
 
+def _optional_str(value: object, field_name: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise TypeError(f"مقدار «{field_name}» باید رشتهٔ غیرخالی یا null باشد.")
+    return value
+
+
+def _optional_bool(value: object, field_name: str) -> bool | None:
+    if value is None:
+        return None
+    if not isinstance(value, bool):
+        raise TypeError(f"مقدار «{field_name}» باید bool یا null باشد.")
+    return value
+
+
 def parse_telemetry_line(
     line: str,
     timestamp: str | None = None,
@@ -55,7 +71,12 @@ def parse_telemetry_line(
         indoor_temp_c=_optional_float(payload.get("temp_c"), "temp_c"),
         indoor_rh_pct=_optional_float(payload.get("rh_pct"), "rh_pct"),
         active_power_w=_optional_float(payload.get("power_w"), "power_w"),
+        interval_energy_wh=_optional_float(payload.get("energy_wh"), "energy_wh"),
+        cumulative_energy_kwh=_optional_float(payload.get("energy_kwh"), "energy_kwh"),
         evidence_level=evidence_level,
+        device_id=_optional_str(payload.get("device_id"), "device_id"),
+        ac_on=_optional_bool(payload.get("ac_on"), "ac_on"),
+        connection_status=_optional_str(payload.get("status"), "status"),
     )
 
 

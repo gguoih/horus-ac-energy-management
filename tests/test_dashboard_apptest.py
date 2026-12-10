@@ -23,3 +23,56 @@ def test_simulation_page_shows_3d_preview() -> None:
     assert len(at.exception) == 0
     assert any("سه‌بعدی" in subheader.value for subheader in at.subheader)
     assert len(at.get("plotly_chart")) >= 1
+
+
+def test_all_pages_load_without_exception() -> None:
+    at = AppTest.from_file(APP_PATH, default_timeout=90).run()
+    for page in (
+        "داشبورد",
+        "ثبت دستگاه",
+        "ورودی داده",
+        "شبیه‌سازی",
+        "گزارشات",
+        "تحلیل عدم‌قطعیت",
+        "تنظیمات",
+    ):
+        at.sidebar.radio[0].set_value(page).run()
+        assert len(at.exception) == 0, page
+
+
+def _set_number_input(at: AppTest, label_part: str, value: float) -> None:
+    for widget in at.number_input:
+        if label_part in widget.label:
+            widget.set_value(value)
+            return
+    raise AssertionError(f"ورودی «{label_part}» یافت نشد")
+
+
+def _click_button(at: AppTest, label_part: str) -> None:
+    for button in at.button:
+        if label_part in button.label:
+            button.click().run()
+            return
+    raise AssertionError(f"دکمه «{label_part}» یافت نشد")
+
+
+def test_simulation_run_via_ui() -> None:
+    at = AppTest.from_file(APP_PATH, default_timeout=120).run()
+    at.sidebar.radio[0].set_value("شبیه‌سازی").run()
+    _set_number_input(at, "مدت شبیه‌سازی", 2)
+    _set_number_input(at, "گام زمانی", 60)
+    at.run()
+    _click_button(at, "مبنا (Baseline)")
+    assert len(at.exception) == 0
+    assert at.session_state["simulation_results"]
+
+
+def test_uncertainty_page_runs_monte_carlo() -> None:
+    at = AppTest.from_file(APP_PATH, default_timeout=120).run()
+    at.sidebar.radio[0].set_value("تحلیل عدم‌قطعیت").run()
+    assert len(at.exception) == 0
+    _click_button(at, "اجرای Monte Carlo")
+    assert len(at.exception) == 0
+    assert at.session_state["mc_result"]
+    assert len(at.get("plotly_chart")) >= 1
+    assert len(at.download_button) >= 2

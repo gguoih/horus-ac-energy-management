@@ -310,6 +310,9 @@ class SensorMeasurement:
     interval_energy_wh: float | None = None
     cumulative_energy_kwh: float | None = None
     evidence_level: EvidenceLevel = EvidenceLevel.REAL_MEASURED
+    device_id: str | None = None
+    ac_on: bool | None = None
+    connection_status: str | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.evidence_level, str):
@@ -338,6 +341,17 @@ class SensorMeasurement:
         ):
             if value is not None and value < 0:
                 raise ValueError(f"{name} must be non-negative")
+        if self.device_id is not None and (
+            not isinstance(self.device_id, str) or not self.device_id.strip()
+        ):
+            raise ValueError("device_id must be a non-empty string")
+        if self.connection_status is not None and (
+            not isinstance(self.connection_status, str)
+            or not self.connection_status.strip()
+        ):
+            raise ValueError("connection_status must be a non-empty string")
+        if self.ac_on is not None and not isinstance(self.ac_on, bool):
+            raise ValueError("ac_on must be a bool")
 
 
 @dataclass

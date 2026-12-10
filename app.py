@@ -14,7 +14,9 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -28,6 +30,12 @@ try:
     from acsim.calibration import evaluate_calibration, pair_by_timestamp
     from acsim.canonical import DeviceRecord, SimulationScenario, validate_device_dict
     from acsim.simulation import compare_summaries, run_all
+    from acsim.uncertainty import (
+        DEFAULT_SPECS,
+        monte_carlo_energy,
+        monte_carlo_to_csv_text,
+        monte_carlo_to_json_text,
+    )
     from acsim.visual3d import build_room_figure
     from acsim.weather import load_kashan_weather, load_weather_csv
 
@@ -38,6 +46,10 @@ except Exception as exc:  # noqa: BLE001 — graceful degradation if acsim missi
     DeviceRecord = None  # type: ignore[assignment]
     SimulationScenario = None  # type: ignore[assignment]
     compare_summaries = None  # type: ignore[assignment]
+    DEFAULT_SPECS = ()  # type: ignore[assignment]
+    monte_carlo_energy = None  # type: ignore[assignment]
+    monte_carlo_to_csv_text = None  # type: ignore[assignment]
+    monte_carlo_to_json_text = None  # type: ignore[assignment]
     evaluate_calibration = None  # type: ignore[assignment]
     pair_by_timestamp = None  # type: ignore[assignment]
     validate_device_dict = None  # type: ignore[assignment]
@@ -64,6 +76,23 @@ st.set_page_config(
     page_icon="❄️",
     layout="wide",
     initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+    <style>
+    html, body, [class*="css"] {
+        font-family: Tahoma, "Segoe UI", "Vazirmatn", sans-serif;
+    }
+    .stMetric {
+        background: #F1EAD8;
+        border: 1px solid #D8CFAF;
+        border-radius: 12px;
+        padding: 10px 14px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 
@@ -1098,11 +1127,14 @@ def page_reports() -> None:
     # ---- گزارش انرژی ----
     st.subheader("گزارش انرژی")
     if "energy_kwh" in df_sum.columns:
-        total_energy = float(df_sum["energy_kwh"].sum())
-        _metric("مصرف کل", f"{total_energy:.3f}", "kWh")
-        _metric("میانگین در هر سناریو", f"{df_sum['energy_kwh'].mean():.3f}", "kWh")
-        _metric("بیشترین مصرف", f"{df_sum['energy_kwh'].max():.3f}", "kWh")
-        _metric("کمترین مصرف", f"{df_sum['energy_kwh'].min():.3f}", "kWh")
+        energy_series = df_sum["energy_kwh"].dropna()
+        if energy_series.empty:
+            st.info("انرژی قابل‌محاسبه نیست (UNKNOWN): توان ورودی دستگاه نامشخص است.")
+        else:
+            _metric("مصرف کل", f"{float(energy_series.sum()):.3f}", "kWh")
+            _metric("میانگین در هر سناریو", f"{energy_series.mean():.3f}", "kWh")
+            _metric("بیشترین مصرف", f"{energy_series.max():.3f}", "kWh")
+            _metric("کمترین مصرف", f"{energy_series.min():.3f}", "kWh")
 
     # ---- گزارش قدرت ----
     st.subheader("گزارش قدرت و زمان کار")
@@ -1227,6 +1259,13 @@ def page_reports() -> None:
         validation_fraction = st.slider(
             "کسر بخش اعتبارسنجی پایانی", min_value=0.05, max_value=0.5, value=0.2
         )
+        n_predictors = st.number_input(
+            "تعداد پارامترهای کالیبره‌شده (p) برای NMBE/CVRMSE",
+            min_value=0,
+            max_value=20,
+            value=0,
+            step=1,
+        )
         if measured_upload is not None and simulated_upload is not None:
             try:
                 measured_rows = pd.read_csv(measured_upload).to_dict("records")
@@ -1242,6 +1281,7 @@ def page_reports() -> None:
                     measured_values,
                     simulated_values,
                     validation_fraction=validation_fraction,
+                    n_predictors=int(n_predictors),
                 )
                 for subset_label, subset_key in (
                     ("کل", "overall"),
@@ -1318,9 +1358,196 @@ def page_reports() -> None:
             df_sum.to_csv(path, index=False, encoding="utf-8-sig")
             st.success(f"ذخیره شد: {path}")
 
+    download_col1, download_col2 = st.columns(2)
+    with download_col1:
+        st.download_button(
+            "دانلود خلاصه‌ها (CSV)",
+            data=df_sum.to_csv(index=False, encoding="utf-8-sig"),
+            file_name="horus_summaries.csv",
+            mime="text/csv",
+        )
+    with download_col2:
+        st.download_button(
+            "دانلود خلاصه‌ها (JSON)",
+            data=json.dumps(summaries, ensure_ascii=False, indent=2, default=str),
+            file_name="horus_summaries.json",
+            mime="application/json",
+        )
+    st.caption("خروجی‌ها با برچسب SIMULATED/UNKNOWN هستند.")
+
     # ---- جدول کامل ----
     st.subheader("جدول کامل خلاصه‌ها")
     st.dataframe(df_sum, use_container_width=True)
+
+
+# صفحه: تحلیل عدم‌قطعیت (Monte Carlo)
+# =====================================================================
+def page_uncertainty() -> None:
+    st.title("🎲 تحلیل عدم‌قطعیت — Monte Carlo")
+    st.caption(
+        "پارامترهای ASSUMED مدل با پهنای فرضی نمونه‌برداری می‌شوند و "
+        "گستره خروجی SIMULATED گزارش می‌شود؛ این تحلیل اندازه‌گیری واقعی نیست."
+    )
+    if monte_carlo_energy is None:
+        st.error("ماژول عدم‌قطعیت در دسترس نیست.")
+        return
+    if not CONFIG_PATH.exists():
+        st.error("فایل config.json یافت نشد.")
+        return
+
+    base_config = json.loads(CONFIG_PATH.read_text(encoding="utf-8-sig"))
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        ac_kind = st.selectbox(
+            "نوع کولر",
+            options=["fixed_speed", "inverter"],
+            format_func=lambda s: "دورثابت" if s == "fixed_speed" else "اینورتر",
+        )
+        duration_h = st.selectbox("مدت هر نمونه (ساعت)", options=[2, 6, 24], index=1)
+    with col2:
+        dt_minutes = st.selectbox(
+            "گام زمانی هر نمونه (دقیقه)", options=[5, 15, 60], index=1
+        )
+        n_samples = st.slider("تعداد نمونه‌ها", min_value=2, max_value=30, value=10)
+    with col3:
+        seed = st.number_input("بذر تصادفی (seed)", value=12345, step=1)
+
+    st.subheader("فرضیه‌های نمونه‌برداری (ASSUMED)")
+    st.dataframe(
+        pd.DataFrame([spec.to_dict() for spec in DEFAULT_SPECS]),
+        use_container_width=True,
+    )
+
+    if st.button("اجرای Monte Carlo", type="primary"):
+        config = copy.deepcopy(base_config)
+        config["simulation"]["duration_hours"] = int(duration_h)
+        config["simulation"]["dt_minutes"] = int(dt_minutes)
+        try:
+            result = monte_carlo_energy(
+                config,
+                ac_kind=ac_kind,
+                n_samples=int(n_samples),
+                seed=int(seed),
+            )
+            st.session_state["mc_result"] = result
+            st.success("Monte Carlo اجرا شد.")
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"اجرای Monte Carlo ناموفق بود: {exc}")
+
+    result = st.session_state.get("mc_result")
+    if result:
+        energy = result["energy_kwh"]
+
+        def _fmt(value: object) -> str:
+            return "UNKNOWN" if value is None else f"{float(value):.3f}"
+
+        m1, m2, m3, m4 = st.columns(4)
+        with m1:
+            _metric("میانگین انرژی", _fmt(energy.get("mean")), "kWh")
+        with m2:
+            _metric("میانه انرژی", _fmt(energy.get("median")), "kWh")
+        with m3:
+            _metric(
+                "بازه ۵ تا ۹۵ درصد",
+                f"{_fmt(energy.get('p5'))} تا {_fmt(energy.get('p95'))}",
+                "kWh",
+            )
+        with m4:
+            _metric("نمونه ناموفق", str(result.get("n_failed", 0)), "نمونه")
+
+        valid_energies = [
+            v for v in result.get("samples_energy_kwh", []) if v is not None
+        ]
+        if valid_energies:
+            fig = go.Figure(
+                data=[
+                    go.Histogram(
+                        x=valid_energies, name="انرژی (kWh)", marker_color="#5B7553"
+                    )
+                ]
+            )
+            fig.update_layout(
+                title="توزیع انرژی نمونه‌ها (SIMULATED)",
+                xaxis_title="انرژی (kWh)",
+                yaxis_title="تعداد نمونه",
+                height=380,
+                template="plotly_white",
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("انرژی نمونه‌ها UNKNOWN است (توان ورودی دستگاه نامشخص).")
+
+        dl1, dl2 = st.columns(2)
+        with dl1:
+            if monte_carlo_to_csv_text is not None:
+                st.download_button(
+                    "دانلود نتایج Monte Carlo (CSV)",
+                    data=monte_carlo_to_csv_text(result),
+                    file_name="monte_carlo.csv",
+                    mime="text/csv",
+                )
+        with dl2:
+            if monte_carlo_to_json_text is not None:
+                st.download_button(
+                    "دانلود نتایج Monte Carlo (JSON)",
+                    data=monte_carlo_to_json_text(result),
+                    file_name="monte_carlo.json",
+                    mime="application/json",
+                )
+
+
+# صفحه: تنظیمات سیستم
+# =====================================================================
+def page_settings() -> None:
+    st.title("⚙️ تنظیمات سیستم — System Settings")
+    st.caption(
+        "نمایش فقط‌خواندنی تنظیمات و برچسب‌های شواهد؛ ویرایش پیکربندی از داشبورد انجام نمی‌شود."
+    )
+
+    s1, s2, s3 = st.columns(3)
+    with s1:
+        _metric("نسخه پایتون", sys.version.split()[0])
+    with s2:
+        _metric("ماژول acsim", "در دسترس" if ACSIM_AVAILABLE else "ناموجود")
+    with s3:
+        _metric("فایل پیکربندی", "config.json" if CONFIG_PATH.exists() else "یافت نشد")
+
+    st.subheader("مسیرهای پروژه")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                ("ریشه پروژه", str(PROJECT_ROOT)),
+                ("داده‌ها", str(DATA_DIR)),
+                ("خروجی‌ها", str(RESULTS_DIR)),
+                ("بانک دستگاه", str(DEVICE_DB_PATH)),
+            ],
+            columns=["مورد", "مسیر"],
+        ),
+        use_container_width=True,
+    )
+
+    st.subheader("راهنمای برچسب‌های شواهد")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                ("REAL_MEASURED", "اندازه‌گیری واقعی سخت‌افزار/توان‌سنج"),
+                ("SIMULATED", "خروجی موتور شبیه‌سازی"),
+                ("ASSUMED", "فرض ورودی کالیبره‌نشده"),
+                ("REFERENCE_DATA", "داده مرجع منتشرشده (مثل EPW)"),
+                ("USER_PROVIDED", "داده واردشده توسط کاربر"),
+                ("SYNTHETIC", "داده مصنوعی آزمایشی"),
+                ("UNKNOWN", "قابل‌محاسبه نیست (مثل توان ورودی نامشخص)"),
+            ],
+            columns=["برچسب", "معنا"],
+        ),
+        use_container_width=True,
+    )
+
+    st.subheader("مقادیر config.json")
+    if CONFIG_PATH.exists():
+        st.json(json.loads(CONFIG_PATH.read_text(encoding="utf-8-sig")))
+    else:
+        st.warning("config.json خوانده نشد.")
 
 
 # =====================================================================
@@ -1328,7 +1555,7 @@ def page_reports() -> None:
 # =====================================================================
 def main() -> None:
     st.sidebar.title("❄️ HORUS AC Energy Management")
-    st.sidebar.caption("فاز ۱ — رابط کاربری اولیه (محلی، ویندوز)")
+    st.sidebar.caption("داشبورد فارسی — اجرای محلی (ویندوز)")
 
     tabs = [
         "داشبورد",
@@ -1336,6 +1563,8 @@ def main() -> None:
         "ورودی داده",
         "شبیه‌سازی",
         "گزارشات",
+        "تحلیل عدم‌قطعیت",
+        "تنظیمات",
     ]
     icons = {
         "داشبورد": "📊",
@@ -1343,6 +1572,8 @@ def main() -> None:
         "ورودی داده": "📥",
         "شبیه‌سازی": "🧪",
         "گزارشات": "📊",
+        "تحلیل عدم‌قطعیت": "🎲",
+        "تنظیمات": "⚙️",
     }
 
     choice = st.sidebar.radio(
@@ -1351,7 +1582,7 @@ def main() -> None:
     st.session_state.active_tab = choice
 
     st.sidebar.divider()
-    st.sidebar.caption("نسخه: v0.1 — فاز ۱")
+    st.sidebar.caption("نسخه: v0.1 — توسعه فعال")
     st.sidebar.caption(
         "⚠️ تمام خروجی‌ها شبیه‌سازی هستند مگر اینکه از داده‌های اندازه‌گذاری شده استفاده شود."
     )
@@ -1366,6 +1597,10 @@ def main() -> None:
         page_simulation()
     elif choice == "گزارشات":
         page_reports()
+    elif choice == "تحلیل عدم‌قطعیت":
+        page_uncertainty()
+    elif choice == "تنظیمات":
+        page_settings()
 
 
 if __name__ == "__main__":

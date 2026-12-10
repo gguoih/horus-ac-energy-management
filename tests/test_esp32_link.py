@@ -77,6 +77,43 @@ class TestParseTelemetryLine(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_telemetry_line('{"rh_pct":150}', timestamp=TS)
 
+    def test_optional_energy_and_status_fields(self):
+        line = (
+            '{"temp_c":26.0,"power_w":1200,"energy_wh":300.5,'
+            '"energy_kwh":12.75,"device_id":"node-01","ac_on":true,'
+            '"status":"ok"}'
+        )
+        measurement = parse_telemetry_line(
+            line, timestamp=TS, evidence_level=EvidenceLevel.SYNTHETIC
+        )
+        self.assertIsNotNone(measurement)
+        self.assertEqual(measurement.interval_energy_wh, 300.5)
+        self.assertEqual(measurement.cumulative_energy_kwh, 12.75)
+        self.assertEqual(measurement.device_id, "node-01")
+        self.assertTrue(measurement.ac_on)
+        self.assertEqual(measurement.connection_status, "ok")
+
+    def test_optional_fields_absent_default_none(self):
+        measurement = parse_telemetry_line('{"temp_c":26.0}', timestamp=TS)
+        self.assertIsNotNone(measurement)
+        self.assertIsNone(measurement.interval_energy_wh)
+        self.assertIsNone(measurement.cumulative_energy_kwh)
+        self.assertIsNone(measurement.device_id)
+        self.assertIsNone(measurement.ac_on)
+        self.assertIsNone(measurement.connection_status)
+
+    def test_bad_optional_types_rejected(self):
+        with self.assertRaises(TypeError):
+            parse_telemetry_line('{"temp_c":26.0,"energy_kwh":"lots"}', timestamp=TS)
+        with self.assertRaises(TypeError):
+            parse_telemetry_line('{"temp_c":26.0,"ac_on":"yes"}', timestamp=TS)
+        with self.assertRaises(TypeError):
+            parse_telemetry_line('{"temp_c":26.0,"status":42}', timestamp=TS)
+
+    def test_negative_energy_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_telemetry_line('{"temp_c":26.0,"energy_kwh":-1}', timestamp=TS)
+
 
 class TestParseTelemetryStream(unittest.TestCase):
     def test_stream_collects_measurements_and_errors(self):
