@@ -1,3 +1,12 @@
+"""موتور شبیه‌سازی مستقل از رابط کاربری.
+
+موازنه انرژی ناحیه (مدل ۱R1C):
+``C × dT_in/dt = Q_envelope + Q_solar + Q_internal + Q_ventilation − Q_cooling``
+همه خروجی‌ها SIMULATED هستند مگر داده ورودی کاربر (USER_PROVIDED)؛
+توان ورودی نامعلوم دستگاه با برچسب UNKNOWN گزارش می‌شود.
+"""
+
+import bisect
 import csv
 import json
 import math
@@ -44,6 +53,102 @@ def _valid_nonnegative_energy(value: object) -> float | None:
     return float(value) if math.isfinite(value) and value >= 0 else None
 
 
+def build_step_schedule(duration_hours: float, dt_minutes: float) -> list[int]:
+    """برنامه گام‌های زمانی برحسب ثانیه با حساب صحیح.
+
+    مدت کل باید مضرب دقیقی از یک ثانیه باشد. گام اسمی ``dt_minutes``
+    است و اگر مدت باقیمانده داشته باشد، یک گام پایانی کوتاه‌تر اضافه
+    می‌شود؛ مثلاً ۲۴ ساعت با گام ۷ دقیقه: ۲۰۵ گام ۷دقیقه‌ای + یک گام
+    ۵دقیقه‌ای. مجموع همیشه دقیقاً برابر مدت کل است.
+    """
+    try:
+        total_seconds_float = float(duration_hours) * 3600.0
+        dt_seconds_float = float(dt_minutes) * 60.0
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Duration and time step must be numeric.") from exc
+    if not math.isfinite(total_seconds_float) or total_seconds_float <= 0:
+        raise ValueError("Simulation duration must be positive.")
+    if not math.isfinite(dt_seconds_float) or dt_seconds_float <= 0:
+        raise ValueError("Simulation time step must be positive.")
+    total_seconds = round(total_seconds_float)
+    dt_seconds = round(dt_seconds_float)
+    if (
+        not math.isclose(total_seconds_float, total_seconds, abs_tol=1e-6)
+        or not math.isclose(dt_seconds_float, dt_seconds, abs_tol=1e-6)
+        or total_seconds <= 0
+        or dt_seconds <= 0
+    ):
+        raise ValueError("Duration and time step must align to whole seconds.")
+    full_steps, remainder = divmod(total_seconds, dt_seconds)
+    schedule = [dt_seconds] * full_steps
+    if remainder:
+        schedule.append(remainder)
+    return schedule
+
+
+def _valid_weather_number(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _weather_series(
+    weather_records: list | None, epw_start_index: int
+) -> tuple[list[float], list[float | None], list[float]]:
+    """سری زمانی (ساعت سپری‌شده، دما، تابش) برای نگاه زمانی آب‌وهوا.
+
+    اگر رکوردها timestamp داشته باشند زمان از همان ساخته می‌شود؛
+    در غیر این صورت فرض می‌شود هر رکورد یک ساعت است (EPW ساعتی).
+    ``epw_start_index`` آفست رکوردی ابتدای بازه است.
+    """
+    if not weather_records:
+        return [], [], []
+    selected = list(weather_records)[epw_start_index:]
+    if not selected:
+        return [], [], []
+    timestamps = [getattr(rec, "timestamp", None) for rec in selected]
+    if all(ts is not None for ts in timestamps):
+        base = timestamps[0]
+        times = [(ts - base).total_seconds() / 3600.0 for ts in timestamps]
+    else:
+        times = [float(j) for j in range(len(selected))]
+    temps: list[float | None] = []
+    ghi_values: list[float] = []
+    for rec in selected:
+        temps.append(_valid_weather_number(getattr(rec, "dry_bulb_c", None)))
+        ghi = _valid_weather_number(getattr(rec, "ghi_wh_m2", 0.0))
+        ghi_values.append(max(0.0, ghi) if ghi is not None else 0.0)
+    return times, temps, ghi_values
+
+
+def _interp_series(
+    times: list[float], values: list[float | None], elapsed_h: float
+) -> float | None:
+    """درون‌یابی خطی مقدار در زمان سپری‌شده؛ ابتدا/انتها clamp می‌شود."""
+    result: float | None = None
+    if times:
+        if elapsed_h <= times[0]:
+            result = values[0]
+        elif elapsed_h >= times[-1]:
+            result = values[-1]
+        else:
+            idx = bisect.bisect_right(times, elapsed_h) - 1
+            idx = max(0, min(idx, len(times) - 2))
+            t0, t1 = times[idx], times[idx + 1]
+            v0, v1 = values[idx], values[idx + 1]
+            if v0 is None:
+                result = v1
+            elif v1 is None:
+                result = v0
+            elif t1 <= t0:
+                result = v1
+            else:
+                fraction = (elapsed_h - t0) / (t1 - t0)
+                result = v0 + (v1 - v0) * fraction
+    return result
+
+
 def run_case(
     config: dict,
     ac_kind: str,
@@ -56,15 +161,17 @@ def run_case(
     sim = config["simulation"]
     room_cfg = config["room"]
 
-    dt_h = sim["dt_minutes"] / 60.0
-    if dt_h <= 0:
-        raise ValueError("Simulation time step must be positive.")
+    if isinstance(epw_start_index, bool) or int(epw_start_index) != epw_start_index:
+        raise ValueError("epw_start_index must be a non-negative integer.")
+    if epw_start_index < 0:
+        raise ValueError("epw_start_index must be a non-negative integer.")
 
-    total_steps_float = sim["duration_hours"] / dt_h
-    steps = round(total_steps_float)
-
-    if not math.isclose(total_steps_float, steps, rel_tol=0, abs_tol=1e-9):
-        raise ValueError("Duration must be divisible by the time step.")
+    step_seconds = build_step_schedule(sim["duration_hours"], sim["dt_minutes"])
+    steps = len(step_seconds)
+    total_hours = sum(step_seconds) / 3600.0
+    weather_times, weather_temps, weather_ghi = _weather_series(
+        weather_records, int(epw_start_index)
+    )
 
     if strategy not in ("baseline", "scheduled", "adaptive"):
         raise ValueError(f"Unknown strategy: {strategy}")
@@ -221,8 +328,11 @@ def run_case(
     if not (0.0 <= occ_start <= 24.0 and 0.0 <= occ_end <= 24.0):
         raise ValueError("occupied_start_hour/occupied_end_hour must be within 0-24.")
 
-    for i in range(steps):
-        hour = i * dt_h
+    elapsed_seconds = 0
+    for step_s in step_seconds:
+        dt_h = step_s / 3600.0
+        hour = elapsed_seconds / 3600.0
+        elapsed_seconds += step_s
         hour_of_day = hour % 24.0
         if occ_start <= occ_end:
             occupied = occ_start <= hour_of_day < occ_end
@@ -230,12 +340,15 @@ def run_case(
             occupied = hour_of_day >= occ_start or hour_of_day < occ_end
 
         # --- Weather / solar ---
-        if weather_records is not None and epw_start_index + i < len(weather_records):
-            rec = weather_records[epw_start_index + i]
-            outdoor = rec.dry_bulb_c
-            ghi = max(0.0, getattr(rec, "ghi_wh_m2", 0.0) or 0.0)
+        outdoor = _interp_series(weather_times, weather_temps, hour)
+        weather_source = "record" if outdoor is not None else "synthetic"
+        if outdoor is not None:
+            ghi = (
+                _interp_series(weather_times, [float(v) for v in weather_ghi], hour)
+                or 0.0
+            )
             solar_scale = room_cfg["solar_gain_w_peak"] / 1000.0
-            solar = ghi * solar_scale
+            solar = max(0.0, ghi) * solar_scale
         else:
             outdoor = synthetic_outdoor_temperature(
                 hour,
@@ -357,7 +470,7 @@ def run_case(
             dt_hours=dt_h,
         )
 
-        indoor_temperature_sum += indoor
+        indoor_temperature_sum += indoor * dt_h
         indoor_min = min(indoor_min, indoor)
         indoor_max = max(indoor_max, indoor)
 
@@ -369,6 +482,8 @@ def run_case(
         rows.append(
             {
                 "time_h": round(hour, 4),
+                "dt_h": round(dt_h, 10),
+                "weather_source": weather_source,
                 "outdoor_c": outdoor,
                 "indoor_c": indoor,
                 "setpoint_c": setpoint,
@@ -387,7 +502,9 @@ def run_case(
             }
         )
 
-    mean_indoor = indoor_temperature_sum / steps if steps else float("nan")
+    mean_indoor = (
+        indoor_temperature_sum / total_hours if total_hours > 0 else float("nan")
+    )
 
     summary = {
         "ac_kind": ac_kind,
@@ -399,8 +516,8 @@ def run_case(
         "max_power_w": None if power_unknown else max_power_w,
         "mean_power_w": None
         if power_unknown
-        else (energy_kwh * 1000.0 / (steps * dt_h))
-        if steps > 0
+        else (energy_kwh * 1000.0 / total_hours)
+        if total_hours > 0
         else 0.0,
         "power_evidence_level": "UNKNOWN" if power_unknown else "SIMULATED",
         "eco_energy_kwh": eco_energy_kwh,

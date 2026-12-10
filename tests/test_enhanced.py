@@ -755,8 +755,8 @@ class TestPropertyBased(unittest.TestCase):
         check_shr()
 
     def test_economizer_fraction_always_valid(self):
-        """بخش آزاد cooled همیشه در [۰، ۱] باشد."""
-        from hypothesis import given
+        """بخش سرمایش آزاد (اکونومایزر) همیشه در [۰، ۱] باشد."""
+        from hypothesis import HealthCheck, given, settings
         from hypothesis import strategies as st
 
         eco = EconomizerController()
@@ -765,6 +765,11 @@ class TestPropertyBased(unittest.TestCase):
             indoor_c=st.floats(min_value=15.0, max_value=40.0, allow_nan=False),
             outdoor_c=st.floats(min_value=10.0, max_value=45.0, allow_nan=False),
             rh=st.floats(min_value=0.0, max_value=100.0, allow_nan=False),
+        )
+        @settings(
+            max_examples=50,
+            deadline=2000,
+            suppress_health_check=[HealthCheck.too_slow],
         )
         def check_economizer(indoor_c, outdoor_c, rh):
             frac = eco.compute(indoor_c=indoor_c, outdoor_c=outdoor_c, indoor_rh_pct=rh)

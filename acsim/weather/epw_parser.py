@@ -9,6 +9,7 @@ EPW Parser — ماژول خواندن و پردازش داده‌های آب‌
 
 from dataclasses import dataclass
 from datetime import datetime
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -273,10 +274,32 @@ class EPWParser:
                     if len(parts) > 41
                     else float("nan"),
                 )
+                self._append_range_warnings(record, line_num)
                 self.records.append(record)
 
             except (ValueError, IndexError) as e:
                 self._parse_errors.append(f"خط {line_num}: خطای پارس — {e}")
+
+    def _append_range_warnings(self, record: EPWRecord, line_num: int) -> None:
+        """هشدار غیرکشنده برای مقادیر خارج از بازه فیزیکی؛ رکورد حفظ می‌شود."""
+
+        def _finite(value: float) -> bool:
+            return isfinite(value)
+
+        if _finite(record.dry_bulb_c) and not (-60.0 <= record.dry_bulb_c <= 60.0):
+            self._parse_errors.append(
+                f"خط {line_num}: هشدار بازه دمای خشک ({record.dry_bulb_c})"
+            )
+        if _finite(record.relative_humidity_pct) and not (
+            0.0 <= record.relative_humidity_pct <= 100.0
+        ):
+            self._parse_errors.append(
+                f"خط {line_num}: هشدار بازه رطوبت نسبی ({record.relative_humidity_pct})"
+            )
+        if _finite(record.wind_speed_ms) and record.wind_speed_ms < 0:
+            self._parse_errors.append(
+                f"خط {line_num}: هشدار سرعت باد منفی ({record.wind_speed_ms})"
+            )
 
     @staticmethod
     def _safe_float(value: str) -> float:

@@ -11,9 +11,13 @@ UNKNOWN می‌ماند ولی شاخص‌های حرارتی همچنان مح�
 from __future__ import annotations
 
 import copy
+import csv
+import io
+import json
 import math
 import random
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from acsim.simulation import run_case
@@ -26,25 +30,43 @@ class PerturbationSpec:
     """مشخصه یک پارامتر قابل‌نمونه‌برداری در config.
 
     path مسیر نقطه‌ای در دیکشنری config است (مثلاً room.ua_w_per_k).
-    kind برابر relative یعنی ضرب در (1 + نویز نرمال با std برابر scale)
-    و absolute یعنی جمع نویز نرمال با std برابر scale.
+    kind برابر relative یعنی ضرب در (1 + نویز نرمال با std برابر scale)،
+    absolute یعنی جمع نویز نرمال، و uniform_relative/uniform_absolute
+    یعنی نویز یکنواخت در بازه ‎[-scale, +scale]‎. کران‌های lower/upper
+    اختیاری‌اند و بعد از نمونه‌برداری clamp می‌شوند.
     """
 
     path: str
     kind: str = "relative"
     scale: float = 0.1
+    lower: float | None = None
+    upper: float | None = None
 
     def __post_init__(self) -> None:
         if not self.path or "." not in self.path:
             raise ValueError(
                 f"مسیر پارامتر باید دست‌کم دو بخش داشته باشد: {self.path!r}"
             )
-        if self.kind not in ("relative", "absolute"):
+        if self.kind not in (
+            "relative",
+            "absolute",
+            "uniform_relative",
+            "uniform_absolute",
+        ):
             raise ValueError(f"نوع نمونه‌برداری نامعتبر است: {self.kind!r}")
         if not math.isfinite(self.scale) or self.scale <= 0:
             raise ValueError(
                 f"پهنای نمونه‌برداری باید مثبت و متناهی باشد: {self.scale!r}"
             )
+        for name, bound in (("lower", self.lower), ("upper", self.upper)):
+            if bound is not None and not math.isfinite(bound):
+                raise ValueError(f"کران {name} باید متناهی باشد: {bound!r}")
+        if (
+            self.lower is not None
+            and self.upper is not None
+            and self.lower >= self.upper
+        ):
+            raise ValueError("کران پایین باید کوچک‌تر از کران بالا باشد.")
 
     def to_dict(self) -> dict[str, Any]:
         """تبدیل به دیکشنری ساده برای گزارش."""
@@ -52,6 +74,8 @@ class PerturbationSpec:
             "path": self.path,
             "kind": self.kind,
             "scale": self.scale,
+            "lower": self.lower,
+            "upper": self.upper,
             "evidence_level": "ASSUMED",
         }
 
@@ -97,8 +121,17 @@ def sample_config(
         if spec.kind == "relative":
             factor = 1.0 + rng.gauss(0.0, spec.scale)
             new_value = base_value * max(factor, _MIN_FACTOR)
+        elif spec.kind == "uniform_relative":
+            factor = 1.0 + rng.uniform(-spec.scale, spec.scale)
+            new_value = base_value * max(factor, _MIN_FACTOR)
+        elif spec.kind == "uniform_absolute":
+            new_value = base_value + rng.uniform(-spec.scale, spec.scale)
         else:
             new_value = base_value + rng.gauss(0.0, spec.scale)
+        if spec.lower is not None:
+            new_value = max(new_value, spec.lower)
+        if spec.upper is not None:
+            new_value = min(new_value, spec.upper)
         _set_path(sampled, spec.path, float(new_value))
     return sampled
 
@@ -132,12 +165,14 @@ def summarize_samples(values: list[float | None]) -> dict[str, Any]:
             "min": None,
             "max": None,
             "p5": None,
+            "median": None,
             "p50": None,
             "p95": None,
             "evidence_level": "UNKNOWN",
         }
     mean = sum(valid) / len(valid)
     variance = sum((v - mean) ** 2 for v in valid) / len(valid)
+    median = _percentile(valid, 0.5)
     return {
         "count_valid": len(valid),
         "count_unknown": unknown_count,
@@ -146,7 +181,8 @@ def summarize_samples(values: list[float | None]) -> dict[str, Any]:
         "min": valid[0],
         "max": valid[-1],
         "p5": _percentile(valid, 0.05),
-        "p50": _percentile(valid, 0.5),
+        "median": median,
+        "p50": median,
         "p95": _percentile(valid, 0.95),
         "evidence_level": "SIMULATED",
     }
@@ -176,45 +212,130 @@ def monte_carlo_energy(
     energies: list[float | None] = []
     mean_temps: list[float | None] = []
     comfort_hours: list[float | None] = []
-    for _ in range(int(n_samples)):
-        sampled = sample_config(config, active_specs, rng)
-        _, summary = run_case(
-            sampled,
-            ac_kind,
-            strategy,
-            weather_records=weather_records,
-            controller_type=controller_type,
-            use_economizer=use_economizer,
-        )
+    samples: list[dict[str, Any]] = []
+    failures: list[dict[str, Any]] = []
+    for sample_index in range(int(n_samples)):
+        try:
+            sampled = sample_config(config, active_specs, rng)
+            _, summary = run_case(
+                sampled,
+                ac_kind,
+                strategy,
+                weather_records=weather_records,
+                controller_type=controller_type,
+                use_economizer=use_economizer,
+            )
+        except Exception as exc:  # noqa: BLE001 — شکست یک نمونه نباید کل اجرا را متوقف کند
+            failures.append(
+                {
+                    "sample": sample_index,
+                    "error_type": type(exc).__name__,
+                    "message": str(exc)[:300],
+                }
+            )
+            continue
         energy = summary.get("energy_kwh")
-        energies.append(float(energy) if energy is not None else None)
+        energy_value = float(energy) if energy is not None else None
+        energies.append(energy_value)
         mean_indoor = summary.get("mean_indoor_c")
-        mean_temps.append(
+        mean_temp_value = (
             float(mean_indoor)
             if isinstance(mean_indoor, (int, float))
+            and not isinstance(mean_indoor, bool)
             and math.isfinite(float(mean_indoor))
             else None
         )
+        mean_temps.append(mean_temp_value)
         comfort = summary.get("occupied_total_comfort_degree_hours")
-        comfort_hours.append(float(comfort) if comfort is not None else None)
+        comfort_value = float(comfort) if comfort is not None else None
+        comfort_hours.append(comfort_value)
+        samples.append(
+            {
+                "sample": sample_index,
+                "energy_kwh": energy_value,
+                "mean_indoor_c": mean_temp_value,
+                "occupied_comfort_degree_hours": comfort_value,
+            }
+        )
+
+    if not samples:
+        first = failures[0]["message"] if failures else "unknown error"
+        raise ValueError(
+            f"همه {int(n_samples)} نمونه Monte Carlo شکست خوردند؛ نخستین خطا: {first}"
+        )
 
     energy_summary = summarize_samples(energies)
     return {
         "n_samples": int(n_samples),
+        "n_succeeded": len(samples),
+        "n_failed": len(failures),
+        "failures": failures,
         "seed": seed,
         "assumptions": [spec.to_dict() for spec in active_specs],
         "evidence_level": energy_summary["evidence_level"],
         "energy_kwh": energy_summary,
         "mean_indoor_c": summarize_samples(mean_temps),
         "occupied_comfort_degree_hours": summarize_samples(comfort_hours),
+        "samples": samples,
         "samples_energy_kwh": energies,
     }
+
+
+def monte_carlo_to_csv_text(result: dict[str, Any]) -> str:
+    """تبدیل نتیجه Monte Carlo به متن CSV (هر ردیف یک نمونه موفق)."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "sample",
+            "energy_kwh",
+            "mean_indoor_c",
+            "occupied_comfort_degree_hours",
+            "evidence_level",
+        ]
+    )
+    for sample in result.get("samples", []):
+        writer.writerow(
+            [
+                sample.get("sample"),
+                "" if sample.get("energy_kwh") is None else sample.get("energy_kwh"),
+                ""
+                if sample.get("mean_indoor_c") is None
+                else sample.get("mean_indoor_c"),
+                ""
+                if sample.get("occupied_comfort_degree_hours") is None
+                else sample.get("occupied_comfort_degree_hours"),
+                result.get("evidence_level", "UNKNOWN"),
+            ]
+        )
+    return buffer.getvalue()
+
+
+def monte_carlo_to_json_text(result: dict[str, Any]) -> str:
+    """تبدیل نتیجه Monte Carlo به متن JSON با برچسب شواهد."""
+    return json.dumps(result, ensure_ascii=False, indent=2, default=str)
+
+
+def save_monte_carlo(
+    result: dict[str, Any], csv_path: str | Path, json_path: str | Path
+) -> tuple[Path, Path]:
+    """ذخیره نتیجه Monte Carlo در دو فایل CSV و JSON؛ مسیرها برگردانده می‌شوند."""
+    csv_target = Path(csv_path)
+    json_target = Path(json_path)
+    csv_target.parent.mkdir(parents=True, exist_ok=True)
+    json_target.parent.mkdir(parents=True, exist_ok=True)
+    csv_target.write_text(monte_carlo_to_csv_text(result), encoding="utf-8-sig")
+    json_target.write_text(monte_carlo_to_json_text(result), encoding="utf-8")
+    return csv_target, json_target
 
 
 __all__ = [
     "DEFAULT_SPECS",
     "PerturbationSpec",
     "monte_carlo_energy",
+    "monte_carlo_to_csv_text",
+    "monte_carlo_to_json_text",
     "sample_config",
+    "save_monte_carlo",
     "summarize_samples",
 ]

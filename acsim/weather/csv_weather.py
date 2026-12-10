@@ -7,6 +7,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from io import StringIO
 from pathlib import Path
 
 import pandas as pd
@@ -96,28 +97,41 @@ def _to_float(value: object) -> float | None:
         return None
 
 
+def _read_csv(source: str | Path | bytes, encoding: str) -> pd.DataFrame:
+    if isinstance(source, (str, Path)):
+        path = Path(source)
+        if not path.exists():
+            raise FileNotFoundError(f"فایل CSV آب‌وهوا یافت نشد: {path}")
+        raw = path.read_bytes()
+    else:
+        raw = bytes(source)
+    if encoding == "auto":
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1")
+    else:
+        text = raw.decode(encoding)
+    return pd.read_csv(StringIO(text))
+
+
 def load_weather_csv(
-    source: str | Path | bytes, column_map: dict | None = None
+    source: str | Path | bytes,
+    column_map: dict | None = None,
+    encoding: str = "auto",
 ) -> list[CsvWeatherRecord]:
     """خواندن CSV آب‌وهوایی و برگرداندن فهرست CsvWeatherRecord مرتب بر اساس زمان.
 
     Args:
         source: مسیر فایل یا بایت‌های CSV (برای آپلود Streamlit).
         column_map: نگاشت اختیاری نام فیلد کانونیکال به نام ستون فایل.
+        encoding: پیش‌فرض auto یعنی اول utf-8-sig و در صورت خطا latin-1.
 
     Raises:
         ValueError: اگر ستون دمای خشک یافت نشود یا ردیف نامعتبر وجود داشته باشد.
         FileNotFoundError: اگر مسیر فایل وجود نداشته باشد.
     """
-    if isinstance(source, (str, Path)):
-        path = Path(source)
-        if not path.exists():
-            raise FileNotFoundError(f"فایل CSV آب‌وهوا یافت نشد: {path}")
-        df = pd.read_csv(path, encoding="utf-8-sig")
-    else:
-        from io import BytesIO
-
-        df = pd.read_csv(BytesIO(source), encoding="utf-8-sig")
+    df = _read_csv(source, encoding)
 
     if df.empty:
         raise ValueError("فایل CSV آب‌وهوا خالی است.")

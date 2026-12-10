@@ -138,6 +138,63 @@ class TestCsvWeatherBranches(unittest.TestCase):
             records = load_weather_csv(path)
         self.assertEqual(records[0].dry_bulb_c, 37.0)
 
+    def test_latin1_encoding_fallback(self):
+        payload = b"timestamp,dry_bulb_c,note\n2026-07-01 12:00,39.0,caf\xe9\n"
+        records = load_weather_csv(payload)
+        self.assertEqual(records[0].dry_bulb_c, 39.0)
+        explicit = load_weather_csv(payload, encoding="latin-1")
+        self.assertEqual(explicit[0].dry_bulb_c, 39.0)
+
+
+class TestCsvWeatherProperty(unittest.TestCase):
+    def test_in_range_temperatures_load(self):
+        from hypothesis import HealthCheck, given, settings
+        from hypothesis import strategies as st
+
+        @given(
+            temp=st.floats(
+                min_value=-50.0,
+                max_value=55.0,
+                allow_nan=False,
+                allow_infinity=False,
+            )
+        )
+        @settings(
+            max_examples=30,
+            deadline=2000,
+            suppress_health_check=[HealthCheck.too_slow],
+        )
+        def check(temp):
+            payload = f"timestamp,dry_bulb_c\n2026-07-01 12:00,{temp!r}\n".encode()
+            records = load_weather_csv(payload)
+            self.assertAlmostEqual(records[0].dry_bulb_c, temp)
+
+        check()
+
+    def test_out_of_range_temperatures_rejected(self):
+        from hypothesis import HealthCheck, given, settings
+        from hypothesis import strategies as st
+
+        @given(
+            temp=st.floats(
+                min_value=60.5,
+                max_value=200.0,
+                allow_nan=False,
+                allow_infinity=False,
+            )
+        )
+        @settings(
+            max_examples=30,
+            deadline=2000,
+            suppress_health_check=[HealthCheck.too_slow],
+        )
+        def check(temp):
+            payload = f"timestamp,dry_bulb_c\n2026-07-01 12:00,{temp!r}\n".encode()
+            with self.assertRaises(ValueError):
+                load_weather_csv(payload)
+
+        check()
+
 
 if __name__ == "__main__":
     unittest.main()

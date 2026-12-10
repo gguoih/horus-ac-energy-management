@@ -9,7 +9,15 @@ from acsim.weather.epw_parser import EPWParser
 
 
 def _data_line(
-    *, year=2024, month=7, day=15, hour=13, dry_bulb="40.5", minute=0
+    *,
+    year=2024,
+    month=7,
+    day=15,
+    hour=13,
+    dry_bulb="40.5",
+    minute=0,
+    rh="20.0",
+    wind="2.5",
 ) -> str:
     parts = ["0"] * 42
     parts[0] = str(year)
@@ -19,11 +27,11 @@ def _data_line(
     parts[4] = str(minute)
     parts[6] = dry_bulb
     parts[7] = "10.0"
-    parts[8] = "20.0"
+    parts[8] = rh
     parts[9] = "101325"
     parts[13] = "500"
     parts[15] = "600"
-    parts[21] = "2.5"
+    parts[21] = wind
     parts[22] = "3"
     return ",".join(parts)
 
@@ -127,6 +135,24 @@ class TestEPWParserSynthetic(unittest.TestCase):
     def test_to_dataframe_without_parse_raises(self):
         with self.assertRaises(ValueError):
             EPWParser("whatever.epw").to_dataframe()
+
+    def test_leap_day_and_range_warnings_keep_records(self):
+        tmp, path = _write_epw(
+            [
+                *HEADER_LINES,
+                _data_line(year=2024, month=2, day=29, hour=24),
+                _data_line(dry_bulb="80", rh="150", wind="-2"),
+            ]
+        )
+        self.addCleanup(tmp.cleanup)
+        parser = EPWParser(path).parse()
+        self.assertEqual(len(parser.records), 2)
+        first = parser.records[0].timestamp
+        self.assertEqual(
+            (first.year, first.month, first.day, first.hour), (2024, 2, 29, 23)
+        )
+        warnings = [e for e in parser._parse_errors if "هشدار" in e]
+        self.assertEqual(len(warnings), 3)
 
     def test_safe_float_missing_markers(self):
         self.assertTrue(math.isnan(EPWParser._safe_float("9999")))

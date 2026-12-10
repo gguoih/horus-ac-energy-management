@@ -12,6 +12,7 @@ from acsim.calibration import (
     compute_metrics,
     evaluate_calibration,
     pair_by_timestamp,
+    pair_by_timestamp_with_quality,
     temporal_split,
 )
 
@@ -94,6 +95,52 @@ class TestGuideline14(unittest.TestCase):
         self.assertIn("hourly", result["ashrae_g14"])
         self.assertIn("monthly", result["ashrae_g14"])
         self.assertAlmostEqual(result["overall"]["nmbe_pct"], 2.5)
+
+    def test_nmbe_cvrmse_with_predictors_p(self):
+        metrics = compute_metrics(
+            [20.0, 20.0, 20.0, 20.0], [22.0, 22.0, 20.0, 20.0], n_predictors=1
+        )
+        self.assertEqual(metrics["n_predictors"], 1)
+        self.assertEqual(metrics["n_minus_p"], 3)
+        self.assertAlmostEqual(metrics["nmbe_pct"], (4.0 / 3.0) / 20.0 * 100.0)
+        self.assertAlmostEqual(
+            metrics["cvrmse_pct"], math.sqrt(8.0 / 3.0) / 20.0 * 100.0
+        )
+
+    def test_invalid_predictors_raise(self):
+        for bad in (-1, 3, 1.5, True):
+            with self.assertRaises(ValueError):
+                compute_metrics(
+                    [20.0, 20.0, 20.0], [21.0, 21.0, 21.0], n_predictors=bad
+                )
+
+    def test_evaluate_with_p_and_data_quality(self):
+        result = evaluate_calibration([20.0] * 10, [20.5] * 10, n_predictors=1)
+        self.assertEqual(result["n_predictors"], 1)
+        self.assertAlmostEqual(
+            result["overall"]["nmbe_pct"], (5.0 / 9.0) / 20.0 * 100.0
+        )
+        self.assertEqual(result["data_quality"]["n_common"], 10)
+        self.assertEqual(result["data_quality"]["measured_min"], 20.0)
+
+    def test_pair_quality_counts_dropped(self):
+        quality = pair_by_timestamp_with_quality(
+            [
+                {"timestamp": "a", "v": 1.0},
+                {"timestamp": "b", "v": 2.0},
+                {"timestamp": "c", "v": 3.0},
+            ],
+            [
+                {"timestamp": "b", "v": 2.5},
+                {"timestamp": "c", "v": 3.5},
+                {"timestamp": "d", "v": 4.5},
+            ],
+            "v",
+            "v",
+        )
+        self.assertEqual(quality["n_common"], 2)
+        self.assertEqual(quality["n_dropped_measured"], 1)
+        self.assertEqual(quality["n_dropped_simulated"], 1)
 
 
 class TestTemporalSplit(unittest.TestCase):

@@ -30,15 +30,29 @@ def _validated_pair(
     return measured_list, simulated_list
 
 
-def compute_metrics(measured: Sequence[float], simulated: Sequence[float]) -> dict:
+def compute_metrics(
+    measured: Sequence[float],
+    simulated: Sequence[float],
+    n_predictors: int = 0,
+) -> dict:
     """شاخص‌های خطای شبیه‌سازی نسبت به اندازه‌گیری.
 
     خطا به‌صورت simulated − measured تعریف می‌شود؛ bias مثبت یعنی
     مدل به‌طور متوسط دما را بالاتر از واقعیت پیش‌بینی می‌کند.
+    NMBE و CVRMSE با مخرج ``n - p`` محاسبه می‌شوند (p تعداد
+    پارامترهای کالیبره‌شده)؛ میانگین مخرج، میانگین داده
+    اندازه‌گیری‌شده است. میانگین اندازه‌گیری صفر یعنی شاخص‌ها
+    تعریف‌نشده و ``None`` (UNKNOWN) هستند.
     """
     measured_list, simulated_list = _validated_pair(measured, simulated)
+    n = len(measured_list)
+    if isinstance(n_predictors, bool) or int(n_predictors) != n_predictors:
+        raise ValueError("تعداد پارامترهای کالیبره‌شده (p) باید عدد صحیح باشد.")
+    p = int(n_predictors)
+    if p < 0 or p >= n:
+        raise ValueError(f"تعداد پارامترهای کالیبره‌شده (p={p}) باید بین ۰ و n-۱ باشد.")
+    dof = n - p
     errors = [s - m for m, s in zip(measured_list, simulated_list, strict=True)]
-    n = len(errors)
     mae = sum(abs(e) for e in errors) / n
     rmse = math.sqrt(sum(e * e for e in errors) / n)
     bias = sum(errors) / n
@@ -47,10 +61,12 @@ def compute_metrics(measured: Sequence[float], simulated: Sequence[float]) -> di
         nmbe_pct = None
         cvrmse_pct = None
     else:
-        nmbe_pct = bias / mean_measured * 100.0
-        cvrmse_pct = rmse / mean_measured * 100.0
+        nmbe_pct = (sum(errors) / dof) / mean_measured * 100.0
+        cvrmse_pct = math.sqrt(sum(e * e for e in errors) / dof) / mean_measured * 100.0
     return {
         "n": n,
+        "n_predictors": p,
+        "n_minus_p": dof,
         "mae": mae,
         "rmse": rmse,
         "bias": bias,
@@ -69,13 +85,14 @@ _GUIDELINE_14_THRESHOLDS = {
 
 
 def ashrae_g14_assessment(metrics: dict, period: str = "hourly") -> dict:
-    """ارزیابی شاخص‌ها در برابر آستانه‌های ASHRAE Guideline 14.
+    """ارزیابی شاخص‌ها در برابر آستانه‌های ASHRAE Guideline 14-2014.
 
-    آستانه‌ها: ساعتی |NMBE| ≤ ۱۰٪ و CVRMSE ≤ ۳۰٪؛ ماهانه |NMBE| ≤ ۵٪
-    و CVRMSE ≤ ۱۵٪. اگر شاخصی تعریف‌نشده (None) باشد، نتیجه متناظر
-    و compliant برابر None می‌شود، مگر اینکه شاخص دیگر صریحاً مردود
-    باشد که در آن صورت compliant برابر False است. NMBE/CVRMSE این
-    ماژول شکل ساده‌شده (تقسیم بر میانگین اندازه‌گیری) هستند.
+    آستانه‌ها (مرجع ثانویه؛ متن کامل استاندارد در این محیط در دسترس
+    نیست و تأیید نهایی نسخه/جدول با کاربر است): ساعتی |NMBE| ≤ ۱۰٪ و
+    CVRMSE ≤ ۳۰٪؛ ماهانه |NMBE| ≤ ۵٪ و CVRMSE ≤ ۱۵٪. اگر شاخصی
+    تعریف‌نشده (None) باشد، نتیجه متناظر و compliant برابر None
+    می‌شود، مگر اینکه شاخص دیگر صریحاً مردود باشد که در آن صورت
+    compliant برابر False است.
     """
     key = str(period).strip().lower()
     if key not in _GUIDELINE_14_THRESHOLDS:
@@ -123,15 +140,24 @@ def evaluate_calibration(
     measured: Sequence[float],
     simulated: Sequence[float],
     validation_fraction: float = 0.2,
+    n_predictors: int = 0,
 ) -> dict:
     """محاسبه شاخص‌ها برای کل سری و جداگانه برای کالیبراسیون و اعتبارسنجی."""
     measured_list, simulated_list = _validated_pair(measured, simulated)
     train_idx, validation_idx = temporal_split(len(measured_list), validation_fraction)
-    overall = compute_metrics(measured_list, simulated_list)
+    overall = compute_metrics(measured_list, simulated_list, n_predictors=n_predictors)
     return {
         "evidence_measured": "USER_PROVIDED",
         "evidence_simulated": "SIMULATED",
         "validation_fraction": validation_fraction,
+        "n_predictors": int(n_predictors),
+        "data_quality": {
+            "n_common": len(measured_list),
+            "measured_min": min(measured_list),
+            "measured_max": max(measured_list),
+            "simulated_min": min(simulated_list),
+            "simulated_max": max(simulated_list),
+        },
         "overall": overall,
         "ashrae_g14": {
             "hourly": ashrae_g14_assessment(overall, "hourly"),
@@ -140,10 +166,12 @@ def evaluate_calibration(
         "calibration": compute_metrics(
             [measured_list[i] for i in train_idx],
             [simulated_list[i] for i in train_idx],
+            n_predictors=n_predictors,
         ),
         "validation": compute_metrics(
             [measured_list[i] for i in validation_idx],
             [simulated_list[i] for i in validation_idx],
+            n_predictors=n_predictors,
         ),
     }
 
@@ -181,3 +209,34 @@ def pair_by_timestamp(
         [measured_index[t] for t in common_times],
         [simulated_index[t] for t in common_times],
     )
+
+
+def pair_by_timestamp_with_quality(
+    measured_rows: Sequence[dict],
+    simulated_rows: Sequence[dict],
+    measured_value_key: str,
+    simulated_value_key: str,
+    time_key: str = "timestamp",
+) -> dict:
+    """هم‌ترازسازی زمانی همراه با آمار کیفیت داده حذف‌شده‌ها.
+
+    علاوه بر سری مشترک، تعداد ردیف‌های هر جدول که زمان مشترک
+    نداشتند و کنار گذاشته شدند گزارش می‌شود تا افت داده پنهان نماند.
+    """
+    times, measured, simulated = pair_by_timestamp(
+        measured_rows,
+        simulated_rows,
+        measured_value_key,
+        simulated_value_key,
+        time_key=time_key,
+    )
+    return {
+        "times": times,
+        "measured": measured,
+        "simulated": simulated,
+        "n_measured_rows": len(measured_rows),
+        "n_simulated_rows": len(simulated_rows),
+        "n_common": len(times),
+        "n_dropped_measured": len(measured_rows) - len(times),
+        "n_dropped_simulated": len(simulated_rows) - len(times),
+    }
