@@ -8,6 +8,7 @@ import math
 import unittest
 
 from acsim.calibration import (
+    ashrae_g14_assessment,
     compute_metrics,
     evaluate_calibration,
     pair_by_timestamp,
@@ -50,6 +51,49 @@ class TestComputeMetrics(unittest.TestCase):
             compute_metrics([20.0, float("nan")], [20.0, 21.0])
         with self.assertRaises(ValueError):
             compute_metrics([20.0, 21.0], [20.0, float("inf")])
+
+
+class TestGuideline14(unittest.TestCase):
+    def test_nmbe_cvrmse_hand_computed(self):
+        metrics = compute_metrics([20.0, 22.0, 24.0], [21.0, 22.0, 23.0])
+        self.assertAlmostEqual(metrics["nmbe_pct"], 0.0)
+        self.assertAlmostEqual(
+            metrics["cvrmse_pct"], math.sqrt(2.0 / 3.0) / 22.0 * 100.0
+        )
+
+    def test_positive_bias_nmbe(self):
+        metrics = compute_metrics([20.0, 20.0], [21.0, 23.0])
+        self.assertAlmostEqual(metrics["nmbe_pct"], 10.0)
+        self.assertAlmostEqual(metrics["cvrmse_pct"], math.sqrt(5.0) / 20.0 * 100.0)
+
+    def test_zero_mean_measured_gives_none(self):
+        metrics = compute_metrics([0.0, 0.0], [1.0, -1.0])
+        self.assertIsNone(metrics["nmbe_pct"])
+        self.assertIsNone(metrics["cvrmse_pct"])
+        assessment = ashrae_g14_assessment(metrics, "hourly")
+        self.assertIsNone(assessment["compliant"])
+        self.assertIsNone(assessment["nmbe_within"])
+
+    def test_period_thresholds_differ(self):
+        metrics = compute_metrics([20.0, 20.0], [21.0, 23.0])
+        hourly = ashrae_g14_assessment(metrics, "hourly")
+        monthly = ashrae_g14_assessment(metrics, "monthly")
+        self.assertTrue(hourly["nmbe_within"])
+        self.assertTrue(hourly["compliant"])
+        self.assertFalse(monthly["nmbe_within"])
+        self.assertFalse(monthly["compliant"])
+        self.assertEqual(monthly["nmbe_limit_pct"], 5.0)
+        self.assertEqual(hourly["cvrmse_limit_pct"], 30.0)
+
+    def test_invalid_period_raises(self):
+        with self.assertRaises(ValueError):
+            ashrae_g14_assessment(compute_metrics([1.0], [1.0]), "weekly")
+
+    def test_evaluate_includes_g14(self):
+        result = evaluate_calibration([20.0] * 10, [20.5] * 10)
+        self.assertIn("hourly", result["ashrae_g14"])
+        self.assertIn("monthly", result["ashrae_g14"])
+        self.assertAlmostEqual(result["overall"]["nmbe_pct"], 2.5)
 
 
 class TestTemporalSplit(unittest.TestCase):

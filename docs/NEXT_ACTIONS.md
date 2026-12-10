@@ -39,6 +39,10 @@
 - ~~اسکلت ربات تلگرام~~ — DONE (`acsim/telegram_bot.py`، فقط stdlib؛ توکن از محیط، هنوز به داده واقعی وصل نیست)
 - ~~اسکریپت Cloudflare Tunnel~~ — DONE (`scripts/cloudflare_tunnel.ps1`)؛ اجرای واقعی نیازمند لاگین کاربر (N-2)
 - ~~پرامپت مادر یکپارچه~~ — DONE (`docs/MASTER_PROMPT_FINAL_FA.md`)
+- ~~NMBE/CVRMSE و آستانه‌های ASHRAE Guideline 14~~ — DONE (`acsim/calibration.py` + نمایش در گزارشات)
+- ~~تحلیل عدم‌قطعیت Monte Carlo~~ — DONE (`acsim/uncertainty.py`؛ پهنای فرضی ASSUMED)
+- ~~تست دائمی AppTest داشبورد~~ — DONE (`tests/test_dashboard_apptest.py`)
+- ~~پوشش تست EPW/CSV~~ — DONE (EPW ‎۹۸٪، CSV ‎۹۵٪؛ باگ واقعی `get_design_day` در pandas جدید رفع شد)
 
 ## ۴. دستورهای تأیید سریع (پس از هر تغییر)
 

@@ -1249,10 +1249,36 @@ def page_reports() -> None:
                     ("اعتبارسنجی", "validation"),
                 ):
                     subset = calibration_result[subset_key]
+                    nmbe_text = (
+                        f"{subset['nmbe_pct']:.2f}%"
+                        if subset.get("nmbe_pct") is not None
+                        else "UNKNOWN"
+                    )
+                    cvrmse_text = (
+                        f"{subset['cvrmse_pct']:.2f}%"
+                        if subset.get("cvrmse_pct") is not None
+                        else "UNKNOWN"
+                    )
                     st.write(
                         f"**{subset_label}** (n={subset['n']}): "
                         f"MAE={subset['mae']:.3f}، RMSE={subset['rmse']:.3f}، "
-                        f"bias={subset['bias']:.3f}، حداکثر خطا={subset['max_abs_error']:.3f} °C"
+                        f"bias={subset['bias']:.3f}، حداکثر خطا={subset['max_abs_error']:.3f} °C، "
+                        f"NMBE={nmbe_text}، CVRMSE={cvrmse_text}"
+                    )
+                g14 = calibration_result.get("ashrae_g14", {})
+                if g14:
+
+                    def _g14_text(period_key: str) -> str:
+                        compliant = g14.get(period_key, {}).get("compliant")
+                        if compliant is True:
+                            return "قبول (داخل آستانه)"
+                        if compliant is False:
+                            return "رد (خارج از آستانه)"
+                        return "نامشخص (UNKNOWN)"
+
+                    st.write(
+                        "ارزیابی ASHRAE Guideline 14 روی کل سری: "
+                        f"ساعتی: {_g14_text('hourly')}؛ ماهانه: {_g14_text('monthly')}"
                     )
                 st.caption(
                     "خطا = شبیه‌سازی − اندازه‌گیری. این شاخص‌ها کیفیت مدل را روی "
@@ -1264,10 +1290,10 @@ def page_reports() -> None:
     # ---- عدم قطعیت ----
     st.subheader("عدم قطعیت و کیفیت داده")
     st.info(
-        "مدل حراری ۱R1C و پارامترهای کولر با برچسب ASSUMED هستند. عدم قطعیت در خروجی شبیه‌سازی به فرضیه‌های ورودی लौट می‌آید."
+        "مدل حرارتی ۱R1C و پارامترهای کولر با برچسب ASSUMED هستند. عدم قطعیت در خروجی شبیه‌سازی به فرضیه‌های ورودی برمی‌گردد و با ماژول acsim.uncertainty (Monte Carlo) قابل‌بررسی است."
     )
     uncertainty_items = [
-        ("مدل حراری", "۱R1C ساده‌شده — عدم قطعیت متوسط"),
+        ("مدل حرارتی", "۱R1C ساده‌شده — عدم قطعیت متوسط"),
         ("پارامترهای کولر", "ASSUMED — نیاز به کالیبراسیون با داده واقعی"),
         ("آب‌هوایی", "EPW TMYx (سال تیپیک) — نه اندازه‌گیری لحظه‌ای"),
         ("نقطه calidad", "معمولاً ±۱ °C"),

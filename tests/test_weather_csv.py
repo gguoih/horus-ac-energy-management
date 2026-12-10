@@ -76,5 +76,68 @@ class TestRunAllWithConfigData(unittest.TestCase):
             self.assertGreater(summary["energy_kwh"], 0.0)
 
 
+class TestCsvWeatherBranches(unittest.TestCase):
+    def test_header_only_csv_is_empty(self):
+        with self.assertRaises(ValueError):
+            load_weather_csv(b"timestamp,dry_bulb_c\n")
+
+    def test_explicit_column_map(self):
+        payload = b"time_fa,temp_fa\n2026-07-01 12:00,38.0\n"
+        records = load_weather_csv(
+            payload,
+            column_map={"timestamp": "time_fa", "dry_bulb_c": "temp_fa"},
+        )
+        self.assertEqual(records[0].dry_bulb_c, 38.0)
+
+    def test_persian_alias_columns(self):
+        payload = "زمان,دما,رطوبت\n2026-07-01 12:00,36.5,25\n".encode()
+        records = load_weather_csv(payload)
+        self.assertEqual(records[0].dry_bulb_c, 36.5)
+        self.assertEqual(records[0].relative_humidity_pct, 25.0)
+
+    def test_comma_decimal_separator(self):
+        payload = b'timestamp,dry_bulb_c\n2026-07-01 12:00,"40,5"\n'
+        records = load_weather_csv(payload)
+        self.assertEqual(records[0].dry_bulb_c, 40.5)
+
+    def test_invalid_timestamp_becomes_none_but_row_kept(self):
+        payload = b"timestamp,dry_bulb_c\nnot-a-date,39.0\n"
+        records = load_weather_csv(payload)
+        self.assertIsNone(records[0].timestamp)
+        self.assertEqual(records[0].dew_point_c, 29.0)
+
+    def test_negative_wind_and_pressure_use_defaults(self):
+        payload = (
+            b"timestamp,dry_bulb_c,wind_speed_ms,atmospheric_pressure_pa\n"
+            b"2026-07-01 12:00,39.0,-3,-5\n"
+        )
+        records = load_weather_csv(payload)
+        self.assertEqual(records[0].wind_speed_ms, 1.0)
+        self.assertEqual(records[0].atmospheric_pressure_pa, 101325.0)
+
+    def test_out_of_range_temperature_rejected(self):
+        payload = b"timestamp,dry_bulb_c\n2026-07-01 12:00,100\n"
+        with self.assertRaises(ValueError):
+            load_weather_csv(payload)
+
+    def test_negative_solar_rejected(self):
+        payload = b"timestamp,dry_bulb_c,ghi_wh_m2\n2026-07-01 12:00,39.0,-10\n"
+        with self.assertRaises(ValueError):
+            load_weather_csv(payload)
+
+    def test_mixed_valid_and_invalid_rows_rejected(self):
+        payload = b"timestamp,dry_bulb_c\n2026-07-01 12:00,39.0\n2026-07-01 13:00,NA\n"
+        with self.assertRaises(ValueError):
+            load_weather_csv(payload)
+
+    def test_loads_from_file_path(self):
+        payload = b"timestamp,dry_bulb_c\n2026-07-01 12:00,37.0\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "weather.csv"
+            path.write_bytes(payload)
+            records = load_weather_csv(path)
+        self.assertEqual(records[0].dry_bulb_c, 37.0)
+
+
 if __name__ == "__main__":
     unittest.main()

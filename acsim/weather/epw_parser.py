@@ -94,7 +94,7 @@ class EPWParser:
 
     پشتیبانی از:
     - خواندن هدر ۸ خط اول
-    - پARSING تمام ۸۷۶۰ ردیف داده ساعتی
+    - پارس کردن تمام ۸۷۶۰ ردیف داده ساعتی
     - اعتبارسنجی داده‌ها (مقادیر خارج از محدوده، داده مفقود)
     - استخراج سناریوهای آب‌هوایی (روز گرم‌ترین، روز طراحی، هفتگی، سالانه)
     """
@@ -290,7 +290,7 @@ class EPWParser:
             return float("nan")
 
     def to_dataframe(self) -> pd.DataFrame:
-        """تبدیل记ادها به DataFrame پانداس برای استفاده در شبیه‌سازی"""
+        """تبدیل رکوردها به DataFrame پانداس برای استفاده در شبیه‌سازی"""
         if not self.records:
             raise ValueError(
                 "هیچ داده‌ای پارس نشده است. ابتدا parse() را فراخوانی کنید."
@@ -319,7 +319,7 @@ class EPWParser:
         return df
 
     def get_hottest_day(self) -> pd.DataFrame:
-        """استخراج روز گرم‌ترین سال بر اساس Limit دمای خشک"""
+        """استخراج روز گرم‌ترین سال بر اساس حداکثر دمای خشک"""
         df = self.to_dataframe()
         daily_max = df["dry_bulb_c"].groupby(df.index.date).max()
         hottest_date = daily_max.idxmax()
@@ -327,12 +327,15 @@ class EPWParser:
 
     def get_design_day(self, percentile: float = 0.4) -> pd.DataFrame:
         """
-        استخراج روز طراحی بر اساس percentil (ASHARE 0.4%, 1%, 2%).
+        استخراج روز طراحی بر اساس صدک (ASHRAE 0.4%, 1%, 2%).
         percentile=0.4 یعنی روزی که ۰.۴٪ از ساعت‌های سال داغ‌تر از آن هستند.
         """
         df = self.to_dataframe()
         temp_threshold = df["dry_bulb_c"].quantile(1 - percentile / 100)
-        candidate_dates = df[df["dry_bulb_c"] >= temp_threshold].index.date.unique()
+        above = df["dry_bulb_c"] >= temp_threshold
+        candidate_dates = sorted(
+            {date for date, keep in zip(df.index.date, above, strict=True) if keep}
+        )
         if len(candidate_dates) == 0:
             return self.get_hottest_day()
         # انتخاب روزی با بالاترین میانگین دمای روزانه بین روزهای کاندید
@@ -352,7 +355,7 @@ class EPWParser:
         return scenarios
 
     def get_statistics(self) -> dict[str, Any]:
-        """آمارClimate فایل EPW"""
+        """آمار اقلیمی فایل EPW"""
         df = self.to_dataframe()
         return {
             "location": {

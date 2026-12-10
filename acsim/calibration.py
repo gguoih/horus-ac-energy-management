@@ -42,14 +42,65 @@ def compute_metrics(measured: Sequence[float], simulated: Sequence[float]) -> di
     mae = sum(abs(e) for e in errors) / n
     rmse = math.sqrt(sum(e * e for e in errors) / n)
     bias = sum(errors) / n
+    mean_measured = sum(measured_list) / n
+    if mean_measured == 0.0:
+        nmbe_pct = None
+        cvrmse_pct = None
+    else:
+        nmbe_pct = bias / mean_measured * 100.0
+        cvrmse_pct = rmse / mean_measured * 100.0
     return {
         "n": n,
         "mae": mae,
         "rmse": rmse,
         "bias": bias,
         "max_abs_error": max(abs(e) for e in errors),
-        "mean_measured": sum(measured_list) / n,
+        "mean_measured": mean_measured,
         "mean_simulated": sum(simulated_list) / n,
+        "nmbe_pct": nmbe_pct,
+        "cvrmse_pct": cvrmse_pct,
+    }
+
+
+_GUIDELINE_14_THRESHOLDS = {
+    "hourly": {"nmbe_limit_pct": 10.0, "cvrmse_limit_pct": 30.0},
+    "monthly": {"nmbe_limit_pct": 5.0, "cvrmse_limit_pct": 15.0},
+}
+
+
+def ashrae_g14_assessment(metrics: dict, period: str = "hourly") -> dict:
+    """ارزیابی شاخص‌ها در برابر آستانه‌های ASHRAE Guideline 14.
+
+    آستانه‌ها: ساعتی |NMBE| ≤ ۱۰٪ و CVRMSE ≤ ۳۰٪؛ ماهانه |NMBE| ≤ ۵٪
+    و CVRMSE ≤ ۱۵٪. اگر شاخصی تعریف‌نشده (None) باشد، نتیجه متناظر
+    و compliant برابر None می‌شود، مگر اینکه شاخص دیگر صریحاً مردود
+    باشد که در آن صورت compliant برابر False است. NMBE/CVRMSE این
+    ماژول شکل ساده‌شده (تقسیم بر میانگین اندازه‌گیری) هستند.
+    """
+    key = str(period).strip().lower()
+    if key not in _GUIDELINE_14_THRESHOLDS:
+        raise ValueError(f"بازه نامعتبر برای Guideline 14: {period!r} (hourly/monthly)")
+    limits = _GUIDELINE_14_THRESHOLDS[key]
+    nmbe = metrics.get("nmbe_pct")
+    cvrmse = metrics.get("cvrmse_pct")
+    nmbe_within = None if nmbe is None else abs(nmbe) <= limits["nmbe_limit_pct"]
+    cvrmse_within = None if cvrmse is None else cvrmse <= limits["cvrmse_limit_pct"]
+    if nmbe_within is False or cvrmse_within is False:
+        compliant = False
+    elif nmbe_within is None or cvrmse_within is None:
+        compliant = None
+    else:
+        compliant = True
+    return {
+        "period": key,
+        "nmbe_pct": nmbe,
+        "cvrmse_pct": cvrmse,
+        "nmbe_limit_pct": limits["nmbe_limit_pct"],
+        "cvrmse_limit_pct": limits["cvrmse_limit_pct"],
+        "nmbe_within": nmbe_within,
+        "cvrmse_within": cvrmse_within,
+        "compliant": compliant,
+        "evidence_level": "USER_PROVIDED_vs_SIMULATED",
     }
 
 
@@ -76,11 +127,16 @@ def evaluate_calibration(
     """محاسبه شاخص‌ها برای کل سری و جداگانه برای کالیبراسیون و اعتبارسنجی."""
     measured_list, simulated_list = _validated_pair(measured, simulated)
     train_idx, validation_idx = temporal_split(len(measured_list), validation_fraction)
+    overall = compute_metrics(measured_list, simulated_list)
     return {
         "evidence_measured": "USER_PROVIDED",
         "evidence_simulated": "SIMULATED",
         "validation_fraction": validation_fraction,
-        "overall": compute_metrics(measured_list, simulated_list),
+        "overall": overall,
+        "ashrae_g14": {
+            "hourly": ashrae_g14_assessment(overall, "hourly"),
+            "monthly": ashrae_g14_assessment(overall, "monthly"),
+        },
         "calibration": compute_metrics(
             [measured_list[i] for i in train_idx],
             [simulated_list[i] for i in train_idx],
