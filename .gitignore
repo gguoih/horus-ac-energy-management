@@ -31,7 +31,11 @@ env/
 *.ipynb
 
 # Streamlit
-.streamlit/
+.streamlit/*
+!.streamlit/config.toml
+.env
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -64,3 +68,9 @@ backup_*/
 *_before_*/
 acsim_backup/
 tests_backup/
+
+# Tracked junk removed from index (local copies kept)
+*.before_stop_fix
+config_backup.json
+reference_unit_24000.previous.json
+*.py.bak
