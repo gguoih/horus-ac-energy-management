@@ -49,9 +49,10 @@
 - ~~صفحات عدم‌قطعیت/تنظیمات و دانلود گزارش داشبورد~~ — DONE (`app.py` + `.streamlit/config.toml`؛ AppTest هر ۷ صفحه سبز)
 - ~~معماری تجهیزات و نقشه راه سه‌بعدی~~ — DONE (`docs/EQUIPMENT_ARCHITECTURE.md`، `docs/VISUAL_3D_ROADMAP.md`؛ بدون دانلود دارایی)
 - ~~کلیدهای اختیاری انرژی/وضعیت تله‌متری ESP32~~ — DONE (`acsim/esp32_link.py` + فیلدهای `SensorMeasurement`)
-- ~~`.env.example`، پویش راز، untrack زائدها، CI ‏coverage/compile، READMEها، تست پذیرش E2E~~ — DONE (Stage 9؛ LICENSE همچنان نیازمند تصمیم کاربر)
+- ~~`.env.example`، پویش راز، untrack زائدها، CI ‏coverage/compile، READMEها، تست پذیرش E2E~~ — DONE (Stage 9)
+- ~~LICENSE~~ — DONE: فایل `LICENSE` با Apache-2.0 افزوده شد (قابل تغییر پیش از push)
 
-می‌مانند: انتخاب LICENSE (پیشنهاد Apache-2.0)، کامپایل/بنچ سخت‌افزار (H-1…H-6)، push به GitHub پس از `gh auth login`، و لاگین Cloudflare (N-2).
+می‌مانند: ورود کاربر به GitHub و push (پیش از آن اصلاح هویت placeholder گیت)، لاگین Cloudflare (بدون Billing)، و کامپایل/بنچ سخت‌افزار (H-1…H-6).
 
 ## ۴. دستورهای تأیید سریع (پس از هر تغییر)
 

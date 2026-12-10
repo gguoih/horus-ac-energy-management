@@ -59,5 +59,5 @@ with 3D room preview, and hardened EPW/CSV loaders. Test count and
 coverage are reported in `docs/PROJECT_STATUS.md`.
 
 Hardware validation (ESP32 compile/bench IR test, power-meter A/B) is
-the next stage — see `docs/HORUS_DIRECTIVE_FINAL.md`. No `LICENSE` file
-exists yet; the license choice is a pending user decision.
+the next stage — see `docs/HORUS_DIRECTIVE_FINAL.md`. Licensed under
+the Apache License, Version 2.0 (see `LICENSE`).
