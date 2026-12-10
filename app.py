@@ -3,12 +3,12 @@
 
 قابلیت‌ها:
 - داشبورد اصلی (نمای کلی پروژه، واحدهای کولر ثبت‌شده، آخرین شبیه‌سازی، کیفیت داده، مصرف انرژی، مقایسه مبنا و بهینه‌سازی شده، هشدارها و وضعیت اعتبارسنجی)
-- ثبت دستگاه کولر (Device Registry) با fabricante، مدل، ظرفیت، قدرت rated، ولتاژ، فرکانس، نوع کمپرسور، پروتکل IR، منبع ثبوت، سطح اعتماد
+- ثبت دستگاه کولر (Device Registry) با سازنده، مدل، ظرفیت، قدرت rated، ولتاژ، فرکانس، نوع کمپرسور، پروتکل IR، منبع ثبوت، سطح اعتماد
 - ورودی داده واقعی (CSV/XLSX/JSON) با پیش‌نمایش، نگاشت ستون‌ها، اعتبارسنجی واحدها، timestamp، گزارش مفقود، تشخیص تکراری، گزارش خطا، حفظ فایل اصلی
 - فضای کار شبیه‌سازی (انتخاب دستگاه، آب‌هوایی، تنظیمات اتاق، سناریو مبنا و بهینه‌سازی، دکمه اجرا، نتایج و نمودارها)
 - گزارشات (انرژی، قدرت، دما، رطوبت، زمان کار، آسایش، تخمین صرفه‌جویی، عدم قطعیت، کیفیت داده)
 
-زبان: فارسی (पraktical)
+زبان: فارسی (عملی)
 پلتفرم: Streamlit (محلی، ویندوز)
 """
 
@@ -28,6 +28,7 @@ try:
     from acsim.calibration import evaluate_calibration, pair_by_timestamp
     from acsim.canonical import DeviceRecord, SimulationScenario, validate_device_dict
     from acsim.simulation import compare_summaries, run_all
+    from acsim.visual3d import build_room_figure
     from acsim.weather import load_kashan_weather, load_weather_csv
 
     ACSIM_AVAILABLE = True
@@ -40,6 +41,7 @@ except Exception as exc:  # noqa: BLE001 — graceful degradation if acsim missi
     evaluate_calibration = None  # type: ignore[assignment]
     pair_by_timestamp = None  # type: ignore[assignment]
     validate_device_dict = None  # type: ignore[assignment]
+    build_room_figure = None  # type: ignore[assignment]
     load_weather_csv = None  # type: ignore[assignment]
 
 # ----- مسیرها -----
@@ -763,6 +765,31 @@ def page_simulation() -> None:
     if occupied_start_hour == occupied_end_hour:
         st.warning("ساعت شروع و پایان حضور برابر است؛ بازه حضور خالی خواهد بود.")
 
+    if build_room_figure is not None:
+        st.subheader("پیش‌نمایش سه‌بعدی اتاق")
+        preview_ac_on = st.checkbox(
+            "کولر روشن در پیش‌نمایش (فقط نمایشی)",
+            value=False,
+            key="preview_ac_on",
+        )
+        try:
+            room_fig = build_room_figure(
+                length_m=float(room_length_m),
+                width_m=float(room_width_m),
+                height_m=float(room_height_m),
+                indoor_temp_c=float(initial_indoor_c),
+                setpoint_c=float(occupied_setpoint_c),
+                ac_on=bool(preview_ac_on),
+                occupants=int(occupants),
+            )
+            st.plotly_chart(room_fig, use_container_width=True)
+            st.caption(
+                "پیش‌نمایش هندسی اتاق مدل ۱R1C است؛ دما و وضعیت کولر نمایشی و "
+                "SIMULATED هستند، نه اندازه‌گیری دنیای واقعی."
+            )
+        except Exception as exc:  # noqa: BLE001
+            st.warning(f"پیش‌نمایش سه‌بعدی ساخته نشد: {exc}")
+
     csv_weather_records = None
     if weather_source == "csv":
         uploaded_weather = st.file_uploader(
@@ -782,9 +809,7 @@ def page_simulation() -> None:
 
     # ---- سناریوها ----
     st.subheader("سناریوها")
-    st.caption(
-        "سناریو A = مبنا (Legacy)، سناریو B = بهینه‌سازی‌شده (Adaptive setpoint)"
-    )
+    st.caption("سناریو A = مبنا (Legacy)، سناریو B = بهینه‌سازی‌شده (Adaptive setpoint)")
 
     run_col1, run_col2 = st.columns(2)
     with run_col1:
@@ -805,7 +830,9 @@ def page_simulation() -> None:
         )
         input_value = _positive_or_none(selected_device.get("rated_input_power_w"))
         capacity_text = (
-            f"{capacity_value:,.0f}" if capacity_value is not None else "نامشخص (UNKNOWN)"
+            f"{capacity_value:,.0f}"
+            if capacity_value is not None
+            else "نامشخص (UNKNOWN)"
         )
         input_text = (
             f"{input_value:,.0f}" if input_value is not None else "نامشخص (UNKNOWN)"
@@ -1011,18 +1038,28 @@ def page_simulation() -> None:
             df_sum.get("strategy", "") == "scheduled"
         ]  # adaptive maps to scheduled in run_all
         if not baseline_row.empty and not optimized_row.empty:
-            base_kwh = float(baseline_row.iloc[0]["energy_kwh"])
-            opt_kwh = float(optimized_row.iloc[0]["energy_kwh"])
-            savings = base_kwh - opt_kwh
-            savings_pct = (savings / base_kwh * 100) if base_kwh > 0 else 0.0
-            c1, c2, c3 = st.columns(3)
-            with c1:
-                _metric("مصرف مبنا", f"{base_kwh:.3f}", "kWh")
-            with c2:
-                _metric("مصرف بهینه‌سازی شده", f"{opt_kwh:.3f}", "kWh")
-            with c3:
-                _metric("تخمین صرفه‌جویی", f"{savings:.3f} ({savings_pct:.1f}%)", "kWh")
-            st.caption("⚠️ اعداد شبیه‌سازی هستند، نه اندازه‌گیری دنیای واقعی.")
+            base_raw = baseline_row.iloc[0]["energy_kwh"]
+            opt_raw = optimized_row.iloc[0]["energy_kwh"]
+            if pd.isna(base_raw) or pd.isna(opt_raw):
+                st.info(
+                    "صرفه‌جویی قابل‌محاسبه نیست (UNKNOWN): توان ورودی دستگاه در "
+                    "بانک داده موجود نیست. شاخص‌های حرارتی همچنان معتبرند."
+                )
+            else:
+                base_kwh = float(base_raw)
+                opt_kwh = float(opt_raw)
+                savings = base_kwh - opt_kwh
+                savings_pct = (savings / base_kwh * 100) if base_kwh > 0 else 0.0
+                c1, c2, c3 = st.columns(3)
+                with c1:
+                    _metric("مصرف مبنا", f"{base_kwh:.3f}", "kWh")
+                with c2:
+                    _metric("مصرف بهینه‌سازی شده", f"{opt_kwh:.3f}", "kWh")
+                with c3:
+                    _metric(
+                        "تخمین صرفه‌جویی", f"{savings:.3f} ({savings_pct:.1f}%)", "kWh"
+                    )
+                st.caption("⚠️ اعداد شبیه‌سازی هستند، نه اندازه‌گیری دنیای واقعی.")
     else:
         st.info("هنوز نتیجه شبیه‌سازی وجود ندارد. دکمه اجرا را بفشارید.")
 

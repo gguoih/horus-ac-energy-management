@@ -138,11 +138,7 @@ def create_default_performance_map() -> ACPerformanceMap:
 def _safe_base_cop(performance_map: ACPerformanceMap) -> float:
     """COP پایه؛ توان ورودی نامعتبر/صفر یعنی ۰ (خروجی توان مکانیکی است و در لایه شبیه‌سازی UNKNOWN گزارش می‌شود)."""
     rated_input = performance_map.rated_input_power_w
-    if (
-        rated_input is None
-        or not math.isfinite(rated_input)
-        or rated_input <= 0
-    ):
+    if rated_input is None or not math.isfinite(rated_input) or rated_input <= 0:
         return 0.0
     return performance_map.rated_cooling_capacity_w / rated_input
 

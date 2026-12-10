@@ -82,9 +82,10 @@ def run_case(
         "cooling_capacity_w" if ac_kind == "fixed_speed" else "max_cooling_capacity_w"
     )
     input_key = "input_power_w" if ac_kind == "fixed_speed" else "max_input_power_w"
-    kind_cfg_raw = ac_section.get(
-        "fixed_speed" if ac_kind == "fixed_speed" else "inverter", {}
-    ) or {}
+    kind_cfg_raw = (
+        ac_section.get("fixed_speed" if ac_kind == "fixed_speed" else "inverter", {})
+        or {}
+    )
     capacity_raw = kind_cfg_raw.get(capacity_key, pm.rated_cooling_capacity_w)
     input_raw = kind_cfg_raw.get(input_key, pm.rated_input_power_w)
     if not _valid_positive_number(capacity_raw):
@@ -398,7 +399,9 @@ def run_case(
         "max_power_w": None if power_unknown else max_power_w,
         "mean_power_w": None
         if power_unknown
-        else (energy_kwh * 1000.0 / (steps * dt_h)) if steps > 0 else 0.0,
+        else (energy_kwh * 1000.0 / (steps * dt_h))
+        if steps > 0
+        else 0.0,
         "power_evidence_level": "UNKNOWN" if power_unknown else "SIMULATED",
         "eco_energy_kwh": eco_energy_kwh,
         "occupied_overtemp_degree_hours": overtemp_degree_hours,
@@ -447,7 +450,9 @@ def compare_summaries(
         "optimized_peak_power_w": _valid_nonnegative_energy(
             optimized.get("max_power_w")
         ),
-        "baseline_mean_power_w": _valid_nonnegative_energy(baseline.get("mean_power_w")),
+        "baseline_mean_power_w": _valid_nonnegative_energy(
+            baseline.get("mean_power_w")
+        ),
         "optimized_mean_power_w": _valid_nonnegative_energy(
             optimized.get("mean_power_w")
         ),

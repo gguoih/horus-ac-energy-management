@@ -1,7 +1,7 @@
 # docs/NEXT_ACTIONS.md — اقدامات پس از تکمیل فاز ۱۸
 
 مسیر پروژه: `C:\AC-ENERGY-MANAGEMENT\ac_energy_management_v0_1`
-تاریخ: ۲۰۲۶-۱۲-۰۹
+تاریخ: ۲۰۲۶-۱۲-۱۰
 برنامه اجرایی از این پس: `docs/HORUS_DIRECTIVE_FINAL.md` (مراحل ۰ تا ۷ با دروازه‌های D1 تا D6).
 این فایل چک‌لیست اجرایی همان دستور است؛ سند شکاف‌ها: `docs/PROJECT_AUDIT_v2.md`.
 
@@ -13,8 +13,8 @@
 
 | # | اقدام | چرا متوقف است |
 |---|-------|---------------|
-| N-1 | اولین Git commit و اتصال مخزن خصوصی | طبق دستور، commit/push بدون اجازه ممنوع است |
-| N-2 | اتصال Cloudflare / فعال‌سازی Billing | نیازمند تأیید صریح |
+| N-1 | اتصال مخزن خصوصی و push (اولین commit محلی `9e78edd` ساخته شده، هنوز remote/push نشده) | `gh auth login` در این محیط وارد نشده (کد دستگاه منقضی شد)؛ پس از ورود کاربر: ساخت ریپو، `git remote add origin ...`، `git push -u origin main` |
+| N-2 | اتصال Cloudflare / فعال‌سازی Billing | اسکریپت و سند آماده است (`scripts/cloudflare_tunnel.ps1`، `docs/CLOUDFLARE_TUNNEL_FA.md`)؛ لاگین `cloudflared tunnel login` و انتخاب دامنه نیازمند کاربر است؛ Billing بدون تأیید صریح ممنوع |
 | N-3 | خرید قطعات (ESP32، سنسور، ماژول توان‌سنج) | هزینه؛ هیچ خریدی انجام نشده است |
 
 ## ۲. اعتبارسنجی سخت‌افزاری (ترتیب پیشنهادی)
@@ -34,6 +34,11 @@
 - ~~مدل توان فن به‌صورت جدا از توان ورودی~~ — DONE (ASSUMED، `fan_energy_kwh` در خلاصه)
 - ~~پارسر تله‌متری ESP32 به SensorMeasurement~~ — DONE در `acsim/esp32_link.py` (فقط نمونه SYNTHETIC)
 - انتقال زنده تله‌متری نود واقعی به `SensorMeasurement` — وابسته به H-4
+- ~~رفع کرش تقسیم بر صفر برای دستگاه با توان ورودی نامعلوم (UNKNOWN)~~ — DONE (`tests/test_power_unknown.py`)
+- ~~پیش‌نمایش سه‌بعدی اتاق در داشبورد~~ — DONE (`acsim/visual3d.py`، Plotly، برچسب SIMULATED)
+- ~~اسکلت ربات تلگرام~~ — DONE (`acsim/telegram_bot.py`، فقط stdlib؛ توکن از محیط، هنوز به داده واقعی وصل نیست)
+- ~~اسکریپت Cloudflare Tunnel~~ — DONE (`scripts/cloudflare_tunnel.ps1`)؛ اجرای واقعی نیازمند لاگین کاربر (N-2)
+- ~~پرامپت مادر یکپارچه~~ — DONE (`docs/MASTER_PROMPT_FINAL_FA.md`)
 
 ## ۴. دستورهای تأیید سریع (پس از هر تغییر)
 
