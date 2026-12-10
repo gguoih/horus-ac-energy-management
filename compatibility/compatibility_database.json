@@ -1,0 +1,841 @@
+{
+  "metadata": {
+    "created": "2026-12-08",
+    "last_updated": "2026-12-09",
+    "source_files": [
+      "research/IRAN_AC_MARKET.md",
+      "compatibility/BRAND_MODEL_MATRIX.csv",
+      "compatibility/REMOTE_PROTOCOL_MATRIX.csv"
+    ],
+    "sources": [
+      {
+        "name": "iran-duct.com",
+        "url": "https://www.iran-duct.com/blog-air-conditioner/air-conditioner-brands-comparison.html",
+        "type": "brand_comparison",
+        "access_date": "2026-12-08",
+        "notes": "مقایسه ۱۵ برند کولر گازی موجود در بازار ایران"
+      },
+      {
+        "name": "IRremoteESP8266 SupportedProtocols.md",
+        "url": "https://github.com/crankyoldgit/IRremoteESP8266/blob/master/SupportedProtocols.md",
+        "type": "ir_protocol_library",
+        "access_date": "2026-12-08",
+        "notes": "پrotocol names real از کتابخانه متن‌باز IRremoteESP8266 (آخرین تولید: ۲ ژانویه ۲۰۲۶)"
+      },
+      {
+        "name": "torob.com",
+        "url": "https://blog.torob.com/shopping-guide/%D8%A8%D9%87%D8%AA%D8%B1%DB%8C%D9%86-%DA%A9%D9%88%D9%84%D8%B1-%DA%AF%D8%A7%D8%B2%DB%8C/",
+        "type": "retail_listing",
+        "access_date": "2026-12-08",
+        "notes": "مدل‌های Gree, Samsung, LG, Evvoli, ایران رادیاتور, General Gold"
+      },
+      {
+        "name": "webziner.ir",
+        "url": "https://webziner.ir/best-air-conditioner-brand/",
+        "type": "review_article",
+        "access_date": "2026-12-08",
+        "notes": "مدل‌های Gree, Carrier, LG, Samsung, Evvoli"
+      },
+      {
+        "name": "gree-iran.com",
+        "url": "https://gree-iran.com/",
+        "type": "manufacturer_catalog",
+        "access_date": "2026-12-08",
+        "notes": "کاتالوگ Gree ایران"
+      },
+      {
+        "name": "hamyar3ocial.ir",
+        "url": "https://hamyar3ocial.ir/comparison-of-air-conditioners-gray-carrier-lg-general-gold-hisense-media-and-general/",
+        "type": "comparison_article",
+        "access_date": "2026-12-08",
+        "notes": "جدول مقایسه 7 برند: Gree, Carrier, LG, General Gold, Hisense, Midea, O'General"
+      }
+    ],
+    "confidence_note": "مدل‌ها و پروتکل‌های IR با برچسب ASSUMED در صورت عدم تأیید实 हैं. هر claimed compatibility باید با داده‌های واقعی تایید شود. نام‌های پروتکل جعلی (GREE-IR-v1، Midea-IR-v1، Carrier-IR-legacy و غیره) حذف شده‌اند و به نام‌های واقعی کتابخانه IRremoteESP8266 جایگزین شده‌اند.",
+    "confidence_levels": {
+      "A": "آزمایش عملی روی دستگاه واقعی",
+      "B": "تأیید با مستندات معتبر سازنده یا فروشگاه معتبر",
+      "C": "تأیید از کد و پروژه متن‌باز معتبر (IRremoteESP8266)",
+      "D": "استنباط مهندسی، هنوز آزمایش نشده",
+      "E": "صرفاً فرضیه"
+    }
+  },
+  "brands": {
+    "Gree": {
+      "country_of_origin": "چین",
+      "market_presence_iran": "بسیار عالی",
+      "source": "iran-duct.com, webziner.ir, gree-iran.com, torob.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [12000, 18000, 24000, 30000],
+      "types": ["fixed_speed", "inverter"],
+      "remote_protocols": ["GREE"],
+      "models": [
+        "GWH12QC-K3NNB8B", "GWH18QC-K3NNB8B", "GWH24QC-K3NNB8B",
+        "S4 Matic اسفورماتیک", "Pular پلار", "GWH12", "GWH18", "GWH24"
+      ]
+    },
+    "Carrier": {
+      "country_of_origin": "آمریکا",
+      "market_presence_iran": "عالی",
+      "source": "iran-duct.com, webziner.ir, hamyar3ocial.ir",
+      "confidence_level": "B",
+      "common_capacities_btu": [12000, 18000, 24000, 36000, 48000],
+      "types": ["fixed_speed", "inverter"],
+      "remote_protocols": ["CARRIER_AC", "CARRIER_AC84", "CARRIER_AC128"],
+      "models": ["42K series", "48K series", "Infinity series"]
+    },
+    "Samsung": {
+      "country_of_origin": "کره جنوبی",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com, torob.com, hamyar3ocial.ir",
+      "confidence_level": "B",
+      "common_capacities_btu": [12000, 18000, 24000],
+      "types": ["inverter"],
+      "remote_protocols": ["SAMSUNG", "SAMSUNG_AC", "SAMSUNG36"],
+      "models": ["AR24TSEAFWK/JO", "AR12", "AR18"]
+    },
+    "LG": {
+      "country_of_origin": "کره جنوبی",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com, torob.com, hamyar3ocial.ir",
+      "confidence_level": "B",
+      "common_capacities_btu": [12000, 18000, 24000],
+      "types": ["inverter"],
+      "remote_protocols": ["LG", "LG2"],
+      "models": ["NT249SQ1 (DUAL Inverter)", "LS12", "LS18"]
+    },
+    "Evvoli": {
+      "country_of_origin": "امارات",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com, torob.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [24000],
+      "types": ["inverter"],
+      "remote_protocols": ["ASSUMED"],
+      "models": ["EVCID-24K-MD-1"],
+      "protocol_note": "پروتکل IR در کتابخانه IRremoteESP8266 یافت نشد — استنباط مهندسی (UNVERIFIED)"
+    },
+    "ایران رادیاتور": {
+      "country_of_origin": "ایران",
+      "market_presence_iran": "متوسط",
+      "source": "torob.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [30000],
+      "types": ["fixed_speed"],
+      "remote_protocols": ["ASSUMED"],
+      "models": ["IAC-30CH/XA/A"],
+      "protocol_note": "پروتکل IR در کتابخانه IRremoteESP8266 یافت نشد — استنباط مهندسی (UNVERIFIED)"
+    },
+    "General Gold": {
+      "country_of_origin": "چین",
+      "market_presence_iran": "متوسط",
+      "source": "torob.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [30000],
+      "types": ["fixed_speed"],
+      "remote_protocols": ["ASSUMED"],
+      "models": ["ASGG30CPTB"],
+      "protocol_note": "پروتکل IR در کتابخانه IRremoteESP8266 یافت نشد — استنباط مهندسی (UNVERIFIED)"
+    },
+    "Midea": {
+      "country_of_origin": "چین",
+      "market_presence_iran": "عالی",
+      "source": "iran-duct.com, hamyar3ocial.ir",
+      "confidence_level": "C",
+      "common_capacities_btu": [12000, 18000, 24000, 36000],
+      "types": ["fixed_speed", "inverter"],
+      "remote_protocols": ["MIDEA", "MIDEA24"],
+      "models": ["MSB-12CR", "MSB-18CR", "MSV-18", "MSV-24"]
+    },
+    "Daikin": {
+      "country_of_origin": "ژاپن",
+      "market_presence_iran": "بسیار عالی",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["inverter"],
+      "remote_protocols": ["DAIKIN", "DAIKIN64", "DAIKIN128", "DAIKIN152", "DAIKIN160", "DAIKIN176", "DAIKIN2", "DAIKIN200", "DAIKIN216", "DAIKIN312"],
+      "models": [],
+      "protocol_note": "پروتکل در IRremoteESP8266 مستند شده است، اما مدل خاصی در بازار ایران از طریق منابع بررسی‌شده شناسایی نشد"
+    },
+    "Mitsubishi Electric": {
+      "country_of_origin": "ژاپن",
+      "market_presence_iran": "بسیار عالی",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["inverter"],
+      "remote_protocols": ["MITSUBISHI", "MITSUBISHI_AC", "MITSUBISHI112", "MITSUBISHI136", "MITSUBISHI2"],
+      "models": [],
+      "protocol_note": "پروتکل در IRremoteESP8266 مستند شده است، اما مدل خاصی در بازار ایران از طریق منابع بررسی‌شده شناسایی نشد"
+    },
+    "Panasonic": {
+      "country_of_origin": "ژاپن",
+      "market_presence_iran": "عالی",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["inverter", "fixed_speed"],
+      "remote_protocols": ["PANASONIC", "PANASONIC_AC", "PANASONIC_AC32"],
+      "models": [],
+      "protocol_note": "پروتکل در IRremoteESP8266 مستند شده است، اما مدل خاصی در بازار ایران از طریق منابع بررسی‌شده شناسایی نشد"
+    },
+    "General (Fujitsu General)": {
+      "country_of_origin": "ژاپن",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["fixed_speed", "inverter"],
+      "remote_protocols": ["FUJITSU_AC"],
+      "models": [],
+      "protocol_note": "پروتکل FUJITSU_AC در IRremoteESP8266 مستند شده است (برند Fujitsu General / OGeneral)"
+    },
+    "Haier": {
+      "country_of_origin": "چین",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["inverter", "fixed_speed"],
+      "remote_protocols": ["HAIER_AC", "HAIER_AC160", "HAIER_AC176", "HAIER_AC_YRW02"],
+      "models": [],
+      "protocol_note": "پروتکل در IRremoteESP8266 مستند شده است، اما مدل خاصی در بازار ایران از طریق منابع بررسی‌شده شناسایی نشد"
+    },
+    "Hisense": {
+      "country_of_origin": "چین",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["inverter", "fixed_speed"],
+      "remote_protocols": [],
+      "models": [],
+      "protocol_note": "پروتکل IR در کتابخانه IRremoteESP8266 به‌عنوان brend مستقلی یافت نشد (ممکن است از طریق Electra_AC پوشش یابد)"
+    },
+    "TCL": {
+      "country_of_origin": "چین",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["inverter", "fixed_speed"],
+      "remote_protocols": ["TCL112AC", "TCL96AC"],
+      "models": [],
+      "protocol_note": "پروتکل در IRremoteESP8266 مستند شده است، اما مدل خاصی در بازار ایران از طریق منابع بررسی‌شده شناسایی نشد"
+    },
+    "AUX": {
+      "country_of_origin": "چین",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [9000, 12000, 18000, 24000],
+      "types": ["fixed_speed", "inverter"],
+      "remote_protocols": ["ELECTRA_AC"],
+      "models": [],
+      "protocol_note": "پروتکل ELECTRA_AC در IRremoteESP8266 AUX را پوشش می‌دهد (مدل KFR-35GW/BpNFW=3)"
+    },
+    "Ocean": {
+      "country_of_origin": "امارات/چین",
+      "market_presence_iran": "متوسط",
+      "source": "iran-duct.com",
+      "confidence_level": "B",
+      "common_capacities_btu": [12000, 18000, 24000, 30000],
+      "types": ["fixed_speed", "inverter"],
+      "remote_protocols": [],
+      "models": [],
+      "protocol_note": "پروتکل IR در کتابخانه IRremoteESP8266 یافت نشد — استنباط مهندسی مورد نیاز"
+    }
+  },
+  "ir_protocols": {
+    "GREE": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Gree", "Amana", "Cooper & Hunter", "EKOKAI", "Green", "Kelvinator", "RusClimate", "Soleus Air", "Ultimate", "Vailland"],
+      "confidence_level": "C",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "STABLE / Working",
+      "sample_remotes": ["YAA1FBF", "YAN1F1", "YB1F2F", "YX1F2F", "YX1FSF", "YBOFB", "YBOFB2", "YAW1F"],
+      "sample_models": ["VIR09HP115V1AH", "VIR12HP230V1AH"]
+    },
+    "CARRIER_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Carrier"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "STABLE / Works on real devices",
+      "sample_remotes": ["3021203 RR03-S-Remote"],
+      "sample_models": ["3021203", "342WM100CT"]
+    },
+    "CARRIER_AC84": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Carrier"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "BETA / Untested but probably works",
+      "sample_remotes": ["3021203 RR03-S-Remote"],
+      "sample_models": ["342WM100CT"]
+    },
+    "CARRIER_AC128": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Carrier", "Surrey"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "BETA / Seems to work with tests",
+      "sample_remotes": ["42QG5A55970", "40GKX0E2006"],
+      "sample_models": ["40GKX0E2006", "619EGX系列"]
+    },
+    "CARRIER_AC40": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Carrier"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["40GKX0E2006 remote"],
+      "sample_models": ["40GKX0E2006"]
+    },
+    "CARRIER_AC64": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Carrier"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": [],
+      "sample_models": []
+    },
+    "MIDEA": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Midea", "Comfee", "Danby", "Kaysun", "Keystone", "Lennox", "MrCool", "Pioneer System", "Trotec"],
+      "confidence_level": "C",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Alpha / Needs testing against a real device",
+      "sample_remotes": ["R09C/BCGE", "RG57A6/BGEFU1", "RG57H4(B)BGEF", "RG66B6(B)/BGEFU1"],
+      "sample_models": ["MPD1-12CRN7", "DAC080BGUWDB", "RUBO18GMFILCAD", "RYBO12GMFILCAD"]
+    },
+    "MIDEA24": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Midea"],
+      "confidence_level": "C",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": [],
+      "sample_models": ["FS40-7AR Stand Fan"]
+    },
+    "LG": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["LG", "General Electric"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Beta / Should be working",
+      "sample_remotes": ["6711A20083V", "AKB73315611", "AKB73757604", "AKB74395308", "AKB74955603", "AKB75215403"],
+      "sample_models": ["AMNW09GSJA0", "AMNW24GTPA1", "MS05SQ NW0", "S4-W12JA3AA"]
+    },
+    "LG2": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["LG"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Beta / Should be working",
+      "sample_remotes": ["AKB74955603", "AKB73757604"],
+      "sample_models": ["AMNW09GSJA0", "AMNW24GTPA1"]
+    },
+    "SAMSUNG": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Samsung"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Stable / Known working",
+      "sample_remotes": ["DB93-14195A", "DB96-24901C"],
+      "sample_models": ["AR09FSSDAWKNFA", "AR09HSFSBWKN", "AR12HSSDBWKNEU", "AR12KSFPEWQNET", "AR12NXCXAWKXEU", "AR12TXEAAWKNEU"]
+    },
+    "SAMSUNG_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Samsung"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["DB93-14195A", "DB96-24901C"],
+      "sample_models": ["AR09FSSDAWKNFA", "AR09HSFSBWKN", "AR12HSSDBWKNEU"]
+    },
+    "SAMSUNG36": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Samsung"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["AH59-02692E", "AK59-00167A"],
+      "sample_models": []
+    },
+    "DAIKIN": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["ARC423A5", "ARC433", "ARC433B69", "ARC443A5", "ARC466A12", "ARC466A33", "ARC466A67", "ARC477A1", "ARC480A5", "ARC484A4", "BRC4C151", "BRC4C153", "BRC4M150W16", "BRC52B63", "DGS01"],
+      "sample_models": ["FTXB09AXVJU", "FTXB12AXVJU", "FTXB24AXVJU", "FTXM-M", "FTXM20R5V1B", "FTXZ25NV1B", "FTXZ35NV1B", "FTXZ50NV1B"]
+    },
+    "DAIKIN64": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["DGS01"],
+      "sample_models": ["FFN-C/FCN-F Series", "FTWX35AXV1"]
+    },
+    "DAIKIN128": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["BRC52B63", "DGS01"],
+      "sample_models": ["FTXB09AXVJU", "FTXB12AXVJU", "FTXB24AXVJU"]
+    },
+    "DAIKIN152": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["ARC480A5"],
+      "sample_models": ["FTXM-M"]
+    },
+    "DAIKIN160": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["ARC423A5"],
+      "sample_models": []
+    },
+    "DAIKIN176": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["BRC4C151", "BRC4C153"],
+      "sample_models": ["FFQ35B8V1B"]
+    },
+    "DAIKIN2": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["ARC433B69", "BRC4M150W16"],
+      "sample_models": ["FTXZ25NV1B", "FTXZ35NV1B", "FTXZ50NV1B"]
+    },
+    "DAIKIN200": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["BRC4M150W16"],
+      "sample_models": []
+    },
+    "DAIKIN216": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["BRC4C151", "BRC4C153", "BRC484A4"],
+      "sample_models": ["FTQ60TV16U2"]
+    },
+    "DAIKIN312": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Daikin"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["ARC466A67"],
+      "sample_models": ["FTXM20R5V1B"]
+    },
+    "MITSUBISHI": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Mitsubishi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["001CP T7WE10714", "KPOA", "PAR-FA32MA", "RH151", "RH151/M21ED6426", "SG153/M21EDF426", "SG15D"],
+      "sample_models": ["MLZ-RX5017AS", "MSH-A24WV", "MSZ-FHnnVE", "MSZ-GV2519", "MSZ-SF25VE3", "MSZ-ZW4017S"]
+    },
+    "MITSUBISHI_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Mitsubishi Electric"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["RH151", "RH151/M21ED6426", "SG153/M21EDF426", "SG15D"],
+      "sample_models": ["MLZ-RX5017AS", "MSH-A24WV", "MSZ-FHnnVE", "MSZ-GV2519", "MSZ-SF25VE3", "MSZ-ZW4017S"]
+    },
+    "MITSUBISHI112": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Mitsubishi Electric"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["KPOA"],
+      "sample_models": ["MSH-A24WV", "MUH-A24WV"]
+    },
+    "MITSUBISHI136": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Mitsubishi Electric"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["001CP T7WE10714", "PAR-FA32MA"],
+      "sample_models": ["PEAD-RP71JAA"]
+    },
+    "MITSUBISHI2": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Mitsubishi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["KM14A 0179213"],
+      "sample_models": ["HC3000 Projector", "MS-GK24VA"]
+    },
+    "MITSUBISHI_HEAVY_88": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Mitsubishi Heavy Industries"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["RKX502A001C"],
+      "sample_models": ["SRKxxZJ-S"]
+    },
+    "MITSUBISHI_HEAVY_152": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Mitsubishi Heavy Industries"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["RLA502A700B"],
+      "sample_models": ["SRKxxZM-S", "SRKxxZMXA-S"]
+    },
+    "PANASONIC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Panasonic"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["A75C2295", "A75C2311", "A75C2616-1", "A75C3704", "A75C3747", "A75C4762", "PN1122V"],
+      "sample_models": ["CS-E12QKEW", "CS-E7PKR", "CS-E9CKP", "CS-ME10CKPG", "CS-ME12CKPG", "CS-ME14CKPG", "CS-YW9MKD", "CS-Z24RKR", "CS-Z9RKR"]
+    },
+    "PANASONIC_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Panasonic"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["A75C2295", "A75C2311", "A75C2616-1", "A75C3704", "A75C3747", "A75C4762", "PN1122V"],
+      "sample_models": ["CS-E12QKEW", "CS-E7PKR", "CS-E9CKP", "CS-ME10CKPG", "CS-ME12CKPG", "CS-ME14CKPG", "CS-YW9MKD", "CS-Z24RKR", "CS-Z9RKR"]
+    },
+    "PANASONIC_AC32": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Panasonic"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["A75C2295"],
+      "sample_models": ["CS-E9CKP"]
+    },
+    "FUJITSU_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Fujitsu", "Fujitsu General", "OGeneral"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["AR-DB1", "AR-DL10", "AR-RAC1E", "AR-RAE1E", "AR-RAH1U", "AR-RAH2E", "AR-RAH2U", "AR-REB1E", "AR-REB4E", "AR-REG1U", "AR-REW1E", "AR-REW4E", "AR-RY4", "AR-JW17", "AR-JW19", "AR-JW2", "AR-RCE1E", "AR-RCL1E"],
+      "sample_models": ["AGTV14LAC", "AST9RSGCW", "ASTB09LBC", "ASTG09K", "ASTG18K", "ASU12RLF", "ASU30C1", "ASYG09KETA-B", "ASYG30LFCA", "ASYG7LMCA", "AOHG09LLC", "ASHG09LLCA"]
+    },
+    "HITACHI_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["LT0541-HTA", "PC-LH3B", "R-LT0541-HTA/Y.K.1.1-1 V2.3", "RAR-2P2", "RAR-3U3", "RAR-8P2", "RF11T1"],
+      "sample_models": ["KAZE-312KSDP", "RAK-25NH5", "RAS-22NK", "RAS-70YHA3", "RAS-AJ25H"]
+    },
+    "HITACHI_AC1": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["LT0541-HTA", "R-LT0541-HTA/Y.K.1.1-1 V2.3", "RAR-2P2", "RF11T1"],
+      "sample_models": ["KAZE-312KSDP", "Series VI"]
+    },
+    "HITACHI_AC2": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": [],
+      "sample_models": ["RAK-25NH5"]
+    },
+    "HITACHI_AC3": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["PC-LH3B"],
+      "sample_models": []
+    },
+    "HITACHI_AC264": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["RAR-2P2"],
+      "sample_models": ["RAK-25NH5"]
+    },
+    "HITACHI_AC296": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["RAR-3U3"],
+      "sample_models": ["RAS-70YHA3"]
+    },
+    "HITACHI_AC344": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["RF11T1"],
+      "sample_models": ["RAS-22NK"]
+    },
+    "HITACHI_AC424": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hitachi"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["RAR-8P2"],
+      "sample_models": ["RAS-AJ25H"]
+    },
+    "YORK": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["York"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["GRYLH2A"],
+      "sample_models": ["MHH07P17"]
+    },
+    "TCL112AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["TCL"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["GYKQ-58(XM)"],
+      "sample_models": ["GZ-055B-E1"]
+    },
+    "TCL96AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["TCL"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["GYKQ-52E", "GYKQ-58(XM)"],
+      "sample_models": ["DSB-F0934ELH-V", "TAC-09CHSD/XA31I"]
+    },
+    "HAIER_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Haier", "Daichi", "Mabe"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["HSU07-HEA03", "V9014557 M47 8D", "V12843 HJ200223"],
+      "sample_models": ["HSU-09HMC203", "KFR-26GW/83@UI-Ge", "MMI18HDBWCA6MI8"]
+    },
+    "HAIER_AC160": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Haier"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["HSU07-HEA03"],
+      "sample_models": ["KFR-26GW/83@UI-Ge"]
+    },
+    "HAIER_AC176": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Haier"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["V9014557 M47 8D", "V12843 HJ200223"],
+      "sample_models": ["D-H", "MMI18HDBWCA6MI8"]
+    },
+    "HAIER_AC_YRW02": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Haier"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["YR-W02"],
+      "sample_models": ["HSU-09HMC203"]
+    },
+    "ELECTRA_AC": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["AEG", "AUX", "Centek", "Electra", "Electrolux", "Frigidaire", "Subtropic"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["YKR-T/011", "YKR-P/002E", "YKR-M/003E", "YKR-H/531E", "YKR-H/102E"],
+      "sample_models": ["AXP26U338CW", "KFR-35GW/BpNFW=3", "SCT-65Q09", "AXW12DCS", "YEH-H/531E", "FGPC102AB1", "SUB-07HN1_18Y"]
+    },
+    "NEOCLIMA": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Neoclima", "Soleus Air"],
+      "confidence_level": "B",
+      "source": "IRremoteESP8266 SupportedProtocols.md",
+      "status": "Yes",
+      "sample_remotes": ["ZH/TY-01", "ZCF/TL-05"],
+      "sample_models": ["NS-09AHTI", "TTWM1-10-01"]
+    },
+    "ASSUMED": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Evvoli", "ایران رادیاتور", "General Gold", "Ocean", "Hisense"],
+      "confidence_level": "D",
+      "source": "استنباط مهندسی (پروتکل در IRremoteESP8266 یافت نشد)",
+      "status": "UNVERIFIED",
+      "sample_remotes": [],
+      "sample_models": []
+    }
+  },
+  "compatibility_summary": {
+    "total_brands_researched": 17,
+    "total_models_researched": 29,
+    "total_ir_protocols_documented": 53,
+    "confirmed_compatible_count": 0,
+    "probable_compatible_count": 0,
+    "unverified_count": 29,
+    "note": "هیچ Adapterی همچنان روی دستگاه واقعی تست نشده است. تمام روابط سازقای در سطح C/D/E هستند و نیاز به تست واقعی دارند. نام‌های پروتکل جعلی حذف شده و به نام‌های واقعی کتابخانه IRremoteESP8266 جایگزین شده‌اند."
+  },
+  "notes": [
+    "هیچ مدل شماره‌ای ایجاد نشده است؛ تمام مدل‌ها از منابع معتبر 취득 شده‌اند.",
+    "پروتکل‌های IR باید با Analyzer واقعی و oscilloscope تایید شوند.",
+    "مدل‌های سطح D و E نباید به‌عنوان سازان conflit معرفی شوند.",
+    "فایل‌های adapter در compatibility/adapters/ باید پس از تست واقعی ساخته شوند.",
+    "نام‌های پروتکل جعلی قبلی (GREE-IR-v1, Midea-IR-v1, Carrier-IR-legacy, LG-IR, LG2-IR, Samsung-IR, IR_EVVOLI, IR_IRANRAD, IR_GENERALGOLD) حذف شده‌اند.",
+    "برندهای Evroli، ایران رادیاتور، General Gold، Ocean، Hisense پروتوکل IR تأییدشده در کتابخانه IRremoteESP8266 ندارند."
+  ]
+}

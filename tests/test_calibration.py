@@ -1,0 +1,124 @@
+"""تست‌های ابزار کالیبراسیون (acsim/calibration.py).
+
+همه مقادیر مورد انتظار دستی محاسبه شده‌اند؛ هیچ داده واقعی یا
+شبیه‌سازی‌شده ساختگی در این تست‌ها به‌عنوان نتیجه گزارش نمی‌شود.
+"""
+
+import math
+import unittest
+
+from acsim.calibration import (
+    compute_metrics,
+    evaluate_calibration,
+    pair_by_timestamp,
+    temporal_split,
+)
+
+
+class TestComputeMetrics(unittest.TestCase):
+    def test_perfect_match_zero_errors(self):
+        metrics = compute_metrics([20.0, 22.0, 24.5], [20.0, 22.0, 24.5])
+        self.assertEqual(metrics["n"], 3)
+        self.assertEqual(metrics["mae"], 0.0)
+        self.assertEqual(metrics["rmse"], 0.0)
+        self.assertEqual(metrics["bias"], 0.0)
+
+    def test_hand_computed_errors(self):
+        metrics = compute_metrics([20.0, 22.0, 24.0], [21.0, 22.0, 23.0])
+        self.assertAlmostEqual(metrics["mae"], 2.0 / 3.0)
+        self.assertAlmostEqual(metrics["rmse"], math.sqrt(2.0 / 3.0))
+        self.assertAlmostEqual(metrics["bias"], 0.0)
+        self.assertAlmostEqual(metrics["max_abs_error"], 1.0)
+        self.assertAlmostEqual(metrics["mean_measured"], 22.0)
+        self.assertAlmostEqual(metrics["mean_simulated"], 22.0)
+
+    def test_positive_bias(self):
+        metrics = compute_metrics([20.0, 20.0], [21.0, 23.0])
+        self.assertAlmostEqual(metrics["bias"], 2.0)
+        self.assertAlmostEqual(metrics["mae"], 2.0)
+
+    def test_empty_raises(self):
+        with self.assertRaises(ValueError):
+            compute_metrics([], [])
+
+    def test_length_mismatch_raises(self):
+        with self.assertRaises(ValueError):
+            compute_metrics([20.0], [20.0, 21.0])
+
+    def test_nonfinite_raises(self):
+        with self.assertRaises(ValueError):
+            compute_metrics([20.0, float("nan")], [20.0, 21.0])
+        with self.assertRaises(ValueError):
+            compute_metrics([20.0, 21.0], [20.0, float("inf")])
+
+
+class TestTemporalSplit(unittest.TestCase):
+    def test_split_sizes(self):
+        train, validation = temporal_split(10, 0.2)
+        self.assertEqual(train, list(range(8)))
+        self.assertEqual(validation, [8, 9])
+
+    def test_invalid_fraction_raises(self):
+        for fraction in (0.0, 1.0, -0.1, 1.5):
+            with self.assertRaises(ValueError):
+                temporal_split(10, fraction)
+
+    def test_too_few_points_raises(self):
+        with self.assertRaises(ValueError):
+            temporal_split(1, 0.5)
+
+
+class TestEvaluateCalibration(unittest.TestCase):
+    def test_evidence_labels_and_subsets(self):
+        measured = [20.0] * 10
+        simulated = [21.0] * 8 + [20.0] * 2
+        result = evaluate_calibration(measured, simulated, validation_fraction=0.2)
+        self.assertEqual(result["evidence_measured"], "USER_PROVIDED")
+        self.assertEqual(result["evidence_simulated"], "SIMULATED")
+        self.assertEqual(result["calibration"]["n"], 8)
+        self.assertAlmostEqual(result["calibration"]["mae"], 1.0)
+        self.assertEqual(result["validation"]["n"], 2)
+        self.assertAlmostEqual(result["validation"]["mae"], 0.0)
+        self.assertAlmostEqual(result["overall"]["mae"], 0.8)
+
+
+class TestPairByTimestamp(unittest.TestCase):
+    def test_inner_join_sorted(self):
+        measured_rows = [
+            {"timestamp": "2026-07-01T12:00", "indoor_temp_c": 26.0},
+            {"timestamp": "2026-07-01T13:00", "indoor_temp_c": 27.0},
+            {"timestamp": "2026-07-01T11:00", "indoor_temp_c": 25.0},
+        ]
+        simulated_rows = [
+            {"timestamp": "2026-07-01T13:00", "indoor_c": 27.5},
+            {"timestamp": "2026-07-01T12:00", "indoor_c": 26.5},
+            {"timestamp": "2026-07-01T14:00", "indoor_c": 28.0},
+        ]
+        times, measured, simulated = pair_by_timestamp(
+            measured_rows, simulated_rows, "indoor_temp_c", "indoor_c"
+        )
+        self.assertEqual(times, ["2026-07-01T12:00", "2026-07-01T13:00"])
+        self.assertEqual(measured, [26.0, 27.0])
+        self.assertEqual(simulated, [26.5, 27.5])
+
+    def test_no_overlap_raises(self):
+        with self.assertRaises(ValueError):
+            pair_by_timestamp(
+                [{"timestamp": "a", "v": 1.0}],
+                [{"timestamp": "b", "v": 2.0}],
+                "v",
+                "v",
+            )
+
+    def test_missing_column_raises(self):
+        with self.assertRaises(ValueError):
+            pair_by_timestamp(
+                [{"timestamp": "a"}],
+                [{"timestamp": "a", "v": 2.0}],
+                "v",
+                "v",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

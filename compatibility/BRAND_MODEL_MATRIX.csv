@@ -1,0 +1,33 @@
+brand,model,capacity_btu,type,compressor_type,climate_class,remote_type,protocol_suspected,confidence_level,source,notes
+Gree,GWH12QC-K3NNB8B,12000,inverter,rotary,T1,IR_GREE,GREE,B,torob.com,سرمایش و گرمایش
+Gree,GWH18QC-K3NNB8B,18000,inverter,rotary,T1,IR_GREE,GREE,B,torob.com,سرمایش و گرمایش
+Gree,GWH24QC-K3NNB8B,24000,inverter,rotary,T1,IR_GREE,GREE,B,torob.com,سرمایش و گرمایش
+Gree,S4 Matic اسفورماتیک,12000,fixed_speed,rotary,T3,IR_GREE,GREE,B,webziner.ir,بدون اینورتر
+Gree,S4 Matic اسفورماتیک,18000,fixed_speed,rotary,T3,IR_GREE,GREE,B,webziner.ir,بدون اینورتر
+Gree,S4 Matic اسفورماتیک,24000,fixed_speed,rotary,T3,IR_GREE,GREE,B,webziner.ir,بدون اینورتر
+Gree,S4 Matic اسفورماتیک,30000,fixed_speed,rotary,T3,IR_GREE,GREE,B,webziner.ir,بدون اینورتر
+Gree,Pular پلار,12000,inverter,rotary,T3,IR_GREE,GREE,B,webziner.ir,اینورتر
+Gree,Pular پلار,18000,inverter,rotary,T3,IR_GREE,GREE,B,webziner.ir,اینورتر
+Gree,Pular پلار,24000,inverter,rotary,T3,IR_GREE,GREE,B,webziner.ir,اینورتر
+Gree,GWH12,12000,fixed_speed,rotary,T1-T3,IR_GREE,GREE,B,gree-iran.com,بدون اینورتر
+Gree,GWH18,18000,fixed_speed,rotary,T1-T3,IR_GREE,GREE,B,gree-iran.com,بدون اینورتر
+Gree,GWH24,24000,fixed_speed,rotary,T1-T3,IR_GREE,GREE,B,gree-iran.com,بدون اینورتر
+Carrier,42K series,12000,fixed_speed,ASSUMED,ASSUMED,IR_CARRIER,CARRIER_AC,B,webziner.ir,کلاسیک
+Carrier,48K series,48000,fixed_speed,ASSUMED,ASSUMED,IR_CARRIER,CARRIER_AC,B,webziner.ir,کلاسیک
+Carrier,Infinity series,18000,inverter,ASSUMED,ASSUMED,IR_CARRIER,CARRIER_AC84,C,hamyar3ocial.ir,مدل‌های میانی و بالا
+Carrier,Infinity series,24000,inverter,ASSUMED,ASSUMED,IR_CARRIER,CARRIER_AC84,C,hamyar3ocial.ir,مدل‌های میانی و بالا
+Carrier,Infinity series,36000,inverter,ASSUMED,ASSUMED,IR_CARRIER,CARRIER_AC128,C,hamyar3ocial.ir,مدل‌های میانی و بالا
+Carrier,Infinity series,48000,inverter,ASSUMED,ASSUMED,IR_CARRIER,CARRIER_AC128,C,hamyar3ocial.ir,مدل‌های میانی و بالا
+Samsung,AR24TSEAFWK/JO,24000,inverter,rotary,T1,IR_SAMSUNG,SAMSUNG_AC,B,torob.com,Wind-Free / SmartThings
+Samsung,AR12,12000,inverter,ASSUMED,ASSUMED,IR_SAMSUNG,SAMSUNG_AC,C,hamyar3ocial.ir,اینورتر
+Samsung,AR18,18000,inverter,ASSUMED,ASSUMED,IR_SAMSUNG,SAMSUNG_AC,C,hamyar3ocial.ir,اینورتر
+LG,NT249SQ1 (DUAL Inverter),24000,inverter,ASSUMED,T1,IR_LG,LG2,B,torob.com,مصرف پایین / بی‌صدا
+LG,LS12,12000,inverter,ASSUMED,ASSUMED,IR_LG,LG2,C,hamyar3ocial.ir,اینورتر
+LG,LS18,18000,inverter,ASSUMED,ASSUMED,IR_LG,LG2,C,hamyar3ocial.ir,اینورتر
+Evvoli,EVCID-24K-MD-1,24000,inverter,ASSUMED,T1,IR_EVVOLI,ASSUMED,B,torob.com,گلدن (پروتکل در IRremoteESP8266 یافت نشد)
+ایران رادیاتور,IAC-30CH/XA/A,30000,fixed_speed,rotary,ASSUMED,IR_IRANRAD,ASSUMED,B,torob.com,سرمایش و گرمایش (پروتکل در IRremoteESP8266 یافت نشد)
+General Gold,ASGG30CPTB,30000,fixed_speed,twin rotary,T3,IR_GENERALGOLD,ASSUMED,B,torob.com,مناطق گرمسیری (پروتکل در IRremoteESP8266 یافت نشد)
+Midea,MSB-12CR,12000,fixed_speed,ASSUMED,ASSUMED,IR_MIDEA,MIDEA,C,hamyar3ocial.ir,بدون اینورتر
+Midea,MSB-18CR,18000,fixed_speed,ASSUMED,ASSUMED,IR_MIDEA,MIDEA,C,hamyar3ocial.ir,بدون اینورتر
+Midea,MSV-18,18000,inverter,ASSUMED,ASSUMED,IR_MIDEA,MIDEA,C,hamyar3ocial.ir,اینورتر
+Midea,MSV-24,24000,inverter,ASSUMED,ASSUMED,IR_MIDEA,MIDEA,C,hamyar3ocial.ir,اینورتر

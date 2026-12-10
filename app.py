@@ -1,0 +1,1309 @@
+"""
+برنامه کاربری HORUS AC Energy Management — فاز ۱ (رابط کاربری اولیه)
+
+قابلیت‌ها:
+- داشبورد اصلی (نمای کلی پروژه، واحدهای کولر ثبت‌شده، آخرین شبیه‌سازی، کیفیت داده، مصرف انرژی، مقایسه مبنا و بهینه‌سازی شده، هشدارها و وضعیت اعتبارسنجی)
+- ثبت دستگاه کولر (Device Registry) با fabricante، مدل، ظرفیت، قدرت rated، ولتاژ، فرکانس، نوع کمپرسور، پروتکل IR، منبع ثبوت، سطح اعتماد
+- ورودی داده واقعی (CSV/XLSX/JSON) با پیش‌نمایش، نگاشت ستون‌ها، اعتبارسنجی واحدها، timestamp، گزارش مفقود، تشخیص تکراری، گزارش خطا، حفظ فایل اصلی
+- فضای کار شبیه‌سازی (انتخاب دستگاه، آب‌هوایی، تنظیمات اتاق، سناریو مبنا و بهینه‌سازی، دکمه اجرا، نتایج و نمودارها)
+- گزارشات (انرژی، قدرت، دما، رطوبت، زمان کار، آسایش، تخمین صرفه‌جویی، عدم قطعیت، کیفیت داده)
+
+زبان: فارسی (पraktical)
+پلتفرم: Streamlit (محلی، ویندوز)
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+# ----- ماژول‌های پروژه -----
+try:
+    from acsim.calibration import evaluate_calibration, pair_by_timestamp
+    from acsim.canonical import DeviceRecord, SimulationScenario, validate_device_dict
+    from acsim.simulation import compare_summaries, run_all
+    from acsim.weather import load_kashan_weather, load_weather_csv
+
+    ACSIM_AVAILABLE = True
+except Exception as exc:  # noqa: BLE001 — graceful degradation if acsim missing
+    ACSIM_AVAILABLE = False
+    ACSIM_IMPORT_ERROR = str(exc)
+    DeviceRecord = None  # type: ignore[assignment]
+    SimulationScenario = None  # type: ignore[assignment]
+    compare_summaries = None  # type: ignore[assignment]
+    evaluate_calibration = None  # type: ignore[assignment]
+    pair_by_timestamp = None  # type: ignore[assignment]
+    validate_device_dict = None  # type: ignore[assignment]
+    load_weather_csv = None  # type: ignore[assignment]
+
+# ----- مسیرها -----
+PROJECT_ROOT = Path(__file__).resolve().parent
+DATA_DIR = PROJECT_ROOT / "data"
+DEVICES_PATH = DATA_DIR / "devices.json"
+IMPORTED_DIR = DATA_DIR / "imported"
+SCENARIOS_DIR = DATA_DIR / "scenarios"
+RESULTS_DIR = PROJECT_ROOT / "results"
+COMPAT_DB_PATH = PROJECT_ROOT / "compatibility" / "compatibility_database.json"
+DEVICE_DB_PATH = PROJECT_ROOT / "compatibility" / "device_database.json"
+CONFIG_PATH = PROJECT_ROOT / "config.json"
+
+for _d in (DATA_DIR, IMPORTED_DIR, SCENARIOS_DIR, RESULTS_DIR):
+    _d.mkdir(parents=True, exist_ok=True)
+
+# ----- تنظیمات صفحه -----
+st.set_page_config(
+    page_title="HORUS AC Energy Management",
+    page_icon="❄️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+def _load_devices() -> list[dict[str, Any]]:
+    """بارگذاری فهرست دستگاه‌ها از device_database.json، compatibility_database.json و فایل کاربری."""
+    devices: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, str]] = set()
+
+    if DEVICE_DB_PATH.exists():
+        try:
+            device_db = json.loads(DEVICE_DB_PATH.read_text(encoding="utf-8"))
+            for record in device_db.get("device_records", []):
+                if DeviceRecord is not None:
+                    try:
+                        canonical = DeviceRecord.from_dict(record)
+                        record = canonical.to_dict()
+                        key = canonical.dedup_key
+                    except (ValueError, TypeError):
+                        continue
+                else:
+                    key = (
+                        str(record.get("manufacturer", "")).strip().lower(),
+                        str(record.get("model", "")).strip().lower(),
+                    )
+                record = dict(record)
+                record.setdefault(
+                    "evidence_source",
+                    record.get("source_identity") or record.get("source_url") or "",
+                )
+                record.setdefault("origin", "device_database.json")
+                devices.append(record)
+                seen_keys.add(key)
+        except Exception:  # noqa: BLE001, S110
+            pass
+
+    if COMPAT_DB_PATH.exists():
+        try:
+            db = json.loads(COMPAT_DB_PATH.read_text(encoding="utf-8"))
+            for brand, info in db.get("brands", {}).items():
+                for model in info.get("models", []):
+                    key = (str(brand).strip().lower(), str(model).strip().lower())
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    devices.append(
+                        {
+                            "manufacturer": brand,
+                            "model": model,
+                            "capacity_btu": None,
+                            "rated_cooling_capacity_w": None,
+                            "rated_input_power_w": None,
+                            "voltage_v": 220.0,
+                            "frequency_hz": 50.0,
+                            "ac_type": "inverter"
+                            if info.get("types") and "inverter" in info.get("types", [])
+                            else "fixed_speed",
+                            "compressor_type": "ASSUMED",
+                            "pcb_id": None,
+                            "protocol": (info.get("remote_protocols") or [None])[0],
+                            "evidence_source": (info.get("source") or ""),
+                            "confidence": info.get("confidence_level", "ASSUMED"),
+                            "origin": "compatibility_database.json",
+                            "created_at": datetime.now(UTC).isoformat(),
+                        }
+                    )
+        except Exception:  # noqa: BLE001, S110
+            pass
+    if DEVICES_PATH.exists():
+        try:
+            user_devices = json.loads(DEVICES_PATH.read_text(encoding="utf-8"))
+            devices.extend(user_devices)
+        except Exception:  # noqa: BLE001, S110
+            pass
+    return devices
+
+
+# ----- حالت پیش‌فرض session -----
+if "devices" not in st.session_state:
+    st.session_state.devices = _load_devices()
+if "imported_datasets" not in st.session_state:
+    st.session_state.imported_datasets = {}
+if "simulation_results" not in st.session_state:
+    st.session_state.simulation_results = None
+if "active_tab" not in st.session_state:
+    st.session_state.active_tab = "داشبورد"
+
+
+# =====================================================================
+# ابزار کمکی
+# =====================================================================
+
+
+def _save_devices(devices: list[dict[str, Any]]) -> None:
+    DEVICES_PATH.write_text(
+        json.dumps(devices, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    st.session_state.devices = devices
+
+
+def _metric(label: str, value: str, unit: str = "") -> None:
+    st.metric(label=label, value=f"{value} {unit}".strip())
+
+
+def _safe_float(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _positive_or_none(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if 0 < number < float("inf") else None
+
+
+def _format_energy(kwh: float) -> str:
+    return f"{kwh:.3f} kWh"
+
+
+# =====================================================================
+# صفحه: داشبورد اصلی
+# =====================================================================
+def page_dashboard() -> None:
+    st.title("❄️ داشبورد اصلی — HORUS AC Energy Management")
+    st.caption(
+        "نمایش کلی پروژه، واحدهای کولر ثبت‌شده، آخرین شبیه‌سازی، کیفیت داده، "
+        "مصرف انرژی، مقایسه مبنا و بهینه‌سازی شده، هشدارها و وضعیت اعتبارسنجی."
+    )
+
+    devices = st.session_state.devices
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        _metric("واحد کولر ثبت‌شده", len(devices), "واحد")
+    with col2:
+        imported_count = len(st.session_state.imported_datasets)
+        _metric("داست داده‌های واردشده", imported_count, "فایل")
+    with col3:
+        has_sim = st.session_state.simulation_results is not None
+        _metric("شبیه‌سازی انجام‌شده", "بله" if has_sim else "خیر", "")
+    with col4:
+        results_count = len(list(RESULTS_DIR.glob("*.csv"))) + len(
+            list(RESULTS_DIR.glob("*.json"))
+        )
+        _metric("فایل نتایج", results_count, "فایل")
+
+    st.divider()
+
+    # ---- ultimi simulated results ----
+    st.subheader("آخرین نتایج شبیه‌سازی")
+    if st.session_state.simulation_results is not None:
+        summaries = st.session_state.simulation_results
+        if summaries:
+            df_sum = pd.DataFrame(summaries)
+            show_cols = [
+                c
+                for c in [
+                    "ac_kind",
+                    "strategy",
+                    "energy_kwh",
+                    "eco_energy_kwh",
+                    "mean_indoor_c",
+                    "compressor_runtime_hours",
+                ]
+                if c in df_sum.columns
+            ]
+            st.dataframe(df_sum[show_cols], use_container_width=True)
+
+            # مقایسه مبنا و بهینه‌سازی شده
+            st.subheader("مقایسه مبنا و بهینه‌سازی شده (انرژی kWh)")
+            if len(df_sum) >= 2:
+                fig = go.Figure()
+                fig.add_trace(
+                    go.Bar(
+                        x=df_sum.get("ac_kind", pd.Series([])).astype(str)
+                        + " / "
+                        + df_sum.get("strategy", pd.Series([])).astype(str),
+                        y=df_sum.get("energy_kwh", pd.Series([])),
+                        name="مصرف انرژی (kWh)",
+                        marker_color="#2563eb",
+                    )
+                )
+                fig.update_layout(
+                    xaxis_title="سناریو",
+                    yaxis_title="انرژی (kWh)",
+                    height=400,
+                    template="plotly_white",
+                )
+                st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("هیچ نتیجه شبیه‌سازی ثبت نشده است.")
+    else:
+        st.info(
+            "هنوز شبیه‌سازی اجرا نشده است. به صفحهٔ «شبیه‌سازی» بروید و یک اجرا انجام دهید."
+        )
+
+    st.divider()
+
+    # ---- هشدارها و وضعیت اعتبارسنجی ----
+    st.subheader("هشدارها و وضعیت اعتبارسنجی")
+    warnings: list[str] = []
+    if not devices:
+        warnings.append(
+            "هیچ واحد کولری ثبت نشده است. ابتدا یک دستگاه را در صفحهٔ «ثبت دستگاه» اضافه کنید."
+        )
+    if not st.session_state.imported_datasets:
+        warnings.append(
+            "هیچ داده واقعی وارد نشده است. داده‌ها را در صفحهٔ «ورودی داده» بارگذاری کنید."
+        )
+    if not ACSIM_AVAILABLE:
+        warnings.append(f"ماژول acsim در دسترس نیست: {ACSIM_IMPORT_ERROR}")
+    if not st.session_state.simulation_results:
+        warnings.append("هیچ شبیه‌سازی اجرا نشده است — نتایج زیر تخمین/نمایشی هستند.")
+
+    if warnings:
+        for w in warnings:
+            st.warning("⚠️ " + w)
+    else:
+        st.success("✅ هیچ هشدار فعال وجود نیست. سیستم آماده است.")
+
+    st.divider()
+    st.subheader("واحدهای کولر ثبت‌شده")
+    if devices:
+        df_dev = pd.DataFrame(devices)
+        show_cols = [
+            c
+            for c in [
+                "manufacturer",
+                "model",
+                "ac_type",
+                "protocol",
+                "confidence",
+                "evidence_source",
+            ]
+            if c in df_dev.columns
+        ]
+        st.dataframe(df_dev[show_cols], use_container_width=True)
+    else:
+        st.info("هیچ دستگاهی ثبت نشده است.")
+
+
+# =====================================================================
+# صفحه: ثبت دستگاه کولر (Device Registry)
+# =====================================================================
+def page_device_registry() -> None:
+    st.title("📋 ثبت دستگاه کولر — Device Registry")
+    st.caption(
+        "ثبت مشخصات فنی واحد کولر: fabricante، مدل، ظرفیت، قدرت rated، ولتاژ، فرکانس، "
+        "نوع کامپRESOR، پروتکل IR، منبع ثبوت، سطح اعتماد."
+    )
+
+    devices = st.session_state.devices
+
+    # ---- فرم افزودن دستگاه جدید ----
+    st.subheader("افزودن دستگاه جدید")
+    with st.form("add_device_form", clear_on_submit=True):
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            manufacturer = st.text_input("Fabricant / برند", placeholder="مثال: Gree")
+            model = st.text_input("مدل / SKU", placeholder="مثال: GWH12QC-K3NNB8B")
+            capacity_btu = st.number_input(
+                "ظرفیت (BTU/h)", min_value=0, value=12000, step=1000
+            )
+        with c2:
+            rated_cooling_w = st.number_input(
+                "قدرت خنک‌سازی rated (W)", min_value=0.0, value=3517.0, step=100.0
+            )
+            rated_input_w = st.number_input(
+                "قدرت ورودی rated (W)", min_value=0.0, value=1100.0, step=50.0
+            )
+            voltage_v = st.number_input(
+                "ولتاژ (V)", min_value=0.0, value=220.0, step=10.0
+            )
+        with c3:
+            frequency_hz = st.number_input(
+                "فرکانس (Hz)", min_value=0.0, value=50.0, step=1.0
+            )
+            ac_type = st.selectbox(
+                "نوع کولر",
+                ["inverter", "fixed_speed"],
+                format_func=lambda x: "اینورتر" if x == "inverter" else "دورثابت",
+            )
+            compressor_type = st.text_input(
+                "نوع کمپرسور (اختیاری)", placeholder="مثال: rotary"
+            )
+        pcb_id = st.text_input(
+            "شناسه PCB (اختیاری)", placeholder="مثال: indoor PCB rev. A"
+        )
+        protocol = st.text_input("پروتکل IR (اختیاری)", placeholder="مثال: GREE")
+        evidence_source = st.text_input(
+            "منبع ثبوت", placeholder="مثال: compatibility_database.json"
+        )
+        confidence = st.selectbox(
+            "سطح اعتماد",
+            ["CONFIRMED", "PROTOCOL_VERIFIED", "ASSUMED", "UNKNOWN", "REJECTED"],
+            index=2,
+        )
+
+        submitted = st.form_submit_button("ذخیره دستگاه")
+        if submitted:
+            new_device = {
+                "manufacturer": manufacturer,
+                "model": model,
+                "capacity_btu": int(capacity_btu) if capacity_btu else None,
+                "rated_cooling_capacity_w": _safe_float(rated_cooling_w),
+                "rated_input_power_w": _safe_float(rated_input_w),
+                "voltage_v": _safe_float(voltage_v),
+                "frequency_hz": _safe_float(frequency_hz),
+                "ac_type": ac_type,
+                "compressor_type": compressor_type or None,
+                "pcb_id": pcb_id or None,
+                "protocol": protocol or None,
+                "evidence_source": evidence_source or None,
+                "evidence_level": "USER_PROVIDED",
+                "confidence": confidence,
+                "origin": "user_entry",
+                "created_at": datetime.now(UTC).isoformat(),
+            }
+            validation_errors: list[str] = []
+            if validate_device_dict is not None:
+                validation_errors = validate_device_dict(new_device)
+            else:
+                if not manufacturer or not model:
+                    validation_errors = ["برند و مدل الزامی هستند."]
+
+            duplicate_found = False
+            if not validation_errors and DeviceRecord is not None:
+                try:
+                    new_key = DeviceRecord.from_dict(new_device).dedup_key
+                    for existing in devices:
+                        try:
+                            if DeviceRecord.from_dict(existing).dedup_key == new_key:
+                                duplicate_found = True
+                                break
+                        except (ValueError, TypeError):
+                            continue
+                except (ValueError, TypeError):
+                    validation_errors = ["مشخصات دستگاه نامعتبر است."]
+
+            if validation_errors:
+                for err in validation_errors:
+                    st.error(err)
+            elif duplicate_found:
+                st.error(
+                    f"دستگاه {manufacturer} — {model} قبلاً ثبت شده است. "
+                    "از ثبت رکورد تکراری جلوگیری شد."
+                )
+            else:
+                devices.append(new_device)
+                _save_devices(devices)
+                st.success(f"دستگاه {manufacturer} {model} ذخیره شد.")
+                st.rerun()
+
+    st.divider()
+
+    # ---- فهرست دستگاه‌ها ----
+    st.subheader("فهرست دستگاه‌های ثبت‌شده")
+    if devices:
+        df_dev = pd.DataFrame(devices)
+        # حذف ستون‌های خالی برای نمایش راحت‌تر
+        display_cols = [
+            "manufacturer",
+            "model",
+            "capacity_btu",
+            "rated_cooling_capacity_w",
+            "rated_input_power_w",
+            "voltage_v",
+            "frequency_hz",
+            "ac_type",
+            "compressor_type",
+            "protocol",
+            "confidence",
+            "evidence_source",
+        ]
+        display_cols = [c for c in display_cols if c in df_dev.columns]
+        st.dataframe(df_dev[display_cols], use_container_width=True)
+
+        # ---- حذف دستگاه ----
+        st.subheader("حذف دستگاه")
+        model_options = [f"{d['manufacturer']} — {d['model']}" for d in devices]
+        selected = st.selectbox("انتخاب دستگاه برای حذف", [""] + model_options)
+        if selected and st.button("حذف دستگاه انتخاب‌شده"):
+            idx = model_options.index(selected)
+            devices.pop(idx)
+            _save_devices(devices)
+            st.success("دستگاه حذف شد.")
+            st.rerun()
+    else:
+        st.info("هیچ دستگاهی ثبت نشده است.")
+
+
+# =====================================================================
+# صفحه: ورودی داده (Data Import)
+# =====================================================================
+def page_data_import() -> None:
+    st.title("📥 ورودی داده واقعی — Data Import")
+    st.caption(
+        "بارگذاری فایل CSV / XLSX / JSON، پیش‌نمایش، نگاشت ستون‌ها، اعتبارسنجی واحدها، "
+        "timestamp، گزارش مفقود، تشخیص تکراری، گزارش خطا، و حفظ فایل اصلی."
+    )
+
+    uploaded = st.file_uploader(
+        "انتخاب فایل (CSV / XLSX / JSON)", type=["csv", "xlsx", "json"]
+    )
+
+    if uploaded is not None:
+        # ذخیره فایل اصلی
+        original_path = IMPORTED_DIR / uploaded.name
+        if not original_path.exists() or st.checkbox("بازنوشتن فایل موجود با همین نام"):
+            original_path.write_bytes(uploaded.getbuffer())
+            st.info(f"فایل اصلی ذخیره شد: {original_path.name}")
+
+        # خواندن داده
+        df: pd.DataFrame | None = None
+        load_error = ""
+        try:
+            if uploaded.name.lower().endswith(".csv"):
+                df = pd.read_csv(uploaded, encoding="utf-8-sig")
+            elif uploaded.name.lower().endswith(".xlsx"):
+                df = pd.read_excel(uploaded)
+            elif uploaded.name.lower().endswith(".json"):
+                raw = json.loads(uploaded.getvalue().decode("utf-8-sig"))
+                if isinstance(raw, list):
+                    df = pd.DataFrame(raw)
+                elif isinstance(raw, dict) and "data" in raw:
+                    df = pd.DataFrame(raw["data"])
+                else:
+                    df = pd.DataFrame([raw])
+        except Exception as exc:  # noqa: BLE001
+            load_error = str(exc)
+
+        if load_error:
+            st.error(f"خطا در خواندن فایل: {load_error}")
+        elif df is not None and not df.empty:
+            st.success(f"داده بارگذاری شد: {len(df)} سطر × {len(df.columns)} ستون")
+
+            # ---- پیش‌نمایش ----
+            st.subheader("پیش‌نمایش داده‌ها (۵ سطر اول)")
+            st.dataframe(df.head(), use_container_width=True)
+
+            # ---- نگاشت ستون‌ها ----
+            st.subheader("نگاشت ستون‌ها")
+            st.caption("ستون‌های شناخته‌شده را به متغیرهای مدل مرتبط کنید.")
+            col_candidates = list(df.columns)
+
+            default_map = {
+                "timestamp": None,
+                "outdoor_temperature_C": None,
+                "outdoor_relative_humidity_pct": None,
+                "solar_irradiance_W_m2": None,
+                "wind_speed_m_s": None,
+                "indoor_temperature_C": None,
+                "indoor_relative_humidity_pct": None,
+                "active_power_W": None,
+                "interval_energy_Wh": None,
+                "cumulative_energy_kWh": None,
+            }
+
+            mapping: dict[str, str | None] = {}
+            cols = st.columns(2)
+            for i, (target, _) in enumerate(default_map.items()):
+                with cols[i % 2]:
+                    options = ["(بدون نگاشت)"] + col_candidates
+                    current = default_map[target] or "(بدون نگاشت)"
+                    mapping[target] = st.selectbox(
+                        target,
+                        options,
+                        index=options.index(current) if current in options else 0,
+                    )
+                    if mapping[target] == "(بدون نگاشت)":
+                        mapping[target] = None
+
+            # ---- اعتبارسنجی ----
+            st.subheader("گزارش اعتبارسنجی و کیفیت داده")
+            validation_issues: list[str] = []
+
+            # Timestamp validation
+            ts_col = mapping.get("timestamp")
+            if ts_col:
+                try:
+                    parsed = pd.to_datetime(df[ts_col], errors="coerce")
+                    nat_count = parsed.isna().sum()
+                    if nat_count > 0:
+                        validation_issues.append(
+                            f"{nat_count} مقدار timestamp غیرقابل‌تجزیه است."
+                        )
+                    else:
+                        st.success(f"timestamp معتبر است ({len(df)} مقدار).")
+                except Exception as exc:  # noqa: BLE001
+                    validation_issues.append(f"خطا در تجزیه timestamp: {exc}")
+            else:
+                validation_issues.append("ستون timestamp نگاشت شده‌ای نیست.")
+
+            # Missing data report
+            missing = df.isna().sum()
+            missing_cols = {c: int(v) for c, v in missing.items() if v > 0}
+            if missing_cols:
+                st.warning("ستون‌های با داده مفقود:")
+                st.json(missing_cols)
+            else:
+                st.success("هیچ داده مفقودی شناسایی نشد.")
+
+            # Duplicate detection
+            dupes = int(df.duplicated().sum())
+            if dupes > 0:
+                st.warning(f"{dupes} سطر تکراری شناسایی شد.")
+            else:
+                st.success("هیچ سطر تکراری شناسایی نشد.")
+
+            # Outlier flags (simple: numeric columns beyond 3 std)
+            numeric_cols = df.select_dtypes(include="number").columns.tolist()
+            outlier_info: dict[str, int] = {}
+            for c in numeric_cols:
+                s = df[c].dropna()
+                if len(s) > 0:
+                    mean = s.mean()
+                    std = s.std()
+                    if std > 0:
+                        n_out = int(((s - mean).abs() > 3 * std).sum())
+                        if n_out > 0:
+                            outlier_info[c] = n_out
+            if outlier_info:
+                st.info("شاخص‌های buiten (ــoutlier) شناسایی‌شده:")
+                st.json(outlier_info)
+            else:
+                st.success("شاخص buiten شناسایی نشد.")
+
+            if validation_issues:
+                st.error("مشکلات اعتبارسنجی:")
+                for iss in validation_issues:
+                    st.write("• " + iss)
+
+            # ---- ذخیره Dataset ----
+            st.divider()
+            st.subheader("ذخیره Dataset")
+            dataset_name = st.text_input(
+                "نام Dataset", value=uploaded.name.rsplit(".", 1)[0]
+            )
+            if st.button("ذخیره Dataset معتبر"):
+                store = {
+                    "name": dataset_name,
+                    "source_file": uploaded.name,
+                    "original_path": str(original_path),
+                    "rows": len(df),
+                    "columns": len(df.columns),
+                    "mapping": mapping,
+                    "imported_at": datetime.now(UTC).isoformat(),
+                    "validation_issues": validation_issues,
+                    "missing_cols": missing_cols,
+                    "duplicates": dupes,
+                    "outliers": outlier_info,
+                    "evidence_category": "USER_MEASURED",
+                }
+                st.session_state.imported_datasets[dataset_name] = store
+                (IMPORTED_DIR / f"{dataset_name}.json").write_text(
+                    json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                df.to_parquet(IMPORTED_DIR / f"{dataset_name}.parquet", index=False)
+                st.success(f"Dataset '{dataset_name}' ذخیره شد.")
+                st.rerun()
+
+    st.divider()
+    st.subheader("Datasets ذخیره‌شده")
+    if st.session_state.imported_datasets:
+        for name, info in st.session_state.imported_datasets.items():
+            with st.expander(name, expanded=False):
+                st.write(f"فایل منبع: {info.get('source_file')}")
+                st.write(f"سطر × ستون: {info.get('rows')} × {info.get('columns')}")
+                st.write(f"تاریخ واردسازی: {info.get('imported_at')}")
+                st.write(f"دسته شهادت: {info.get('evidence_category')}")
+                if info.get("validation_issues"):
+                    st.write("مشکلات:", info["validation_issues"])
+    else:
+        st.info("هیچ دیتاستی ذخیره نشده است.")
+
+
+# =====================================================================
+# صفحه: فضای کار شبیه‌سازی (Simulation Workspace)
+# =====================================================================
+def page_simulation() -> None:
+    st.title("🧪 فضای کار شبیه‌سازی — Simulation Workspace")
+    st.caption(
+        "انتخاب دستگاه کولر، آب‌هوایی، تنظیمات اتاق، سناریو مبنا و بهینه‌سازی شده، "
+        "اجرای شبیه‌سازی و نمایش نتایج و نمودارها."
+    )
+
+    if not ACSIM_AVAILABLE:
+        st.error(f"ماژول acsim در دسترس نیست: {ACSIM_IMPORT_ERROR}")
+        return
+
+    devices = st.session_state.devices
+    if not devices:
+        st.warning(
+            "هیچ دستگاهی ثبت نشده است. ابتدا یک دستگاه را در صفحهٔ «ثبت دستگاه» اضافه کنید."
+        )
+        return
+
+    # ---- ورودی‌ها ----
+    st.subheader("تنظیمات شبیه‌سازی")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        device_choice = st.selectbox(
+            "انتخاب دستگاه کولر",
+            options=[f"{d['manufacturer']} — {d['model']}" for d in devices],
+        )
+        duration_h = st.number_input(
+            "مدت شبیه‌سازی (ساعت)",
+            min_value=1.0,
+            max_value=168.0,
+            value=24.0,
+            step=1.0,
+        )
+        dt_min = st.number_input(
+            "گام زمانی (دقیقه)", min_value=1, max_value=60, value=5, step=1
+        )
+    with c2:
+        initial_indoor_c = st.number_input(
+            "دما داخلی ابتدایی (°C)",
+            min_value=-10.0,
+            max_value=50.0,
+            value=29.0,
+            step=0.5,
+        )
+        occupied_setpoint_c = st.number_input(
+            "نقطه تنظیم اشغال (°C)",
+            min_value=15.0,
+            max_value=35.0,
+            value=25.0,
+            step=0.5,
+        )
+        unoccupied_setpoint_c = st.number_input(
+            "نقطه تنظیم عدم حضور (°C)",
+            min_value=15.0,
+            max_value=35.0,
+            value=27.0,
+            step=0.5,
+        )
+    with c3:
+        deadband_c = st.number_input(
+            "پهنای مرده (deadband) (°C)",
+            min_value=0.1,
+            max_value=5.0,
+            value=0.6,
+            step=0.1,
+        )
+        comfort_tolerance_c = st.number_input(
+            "تحمل آسایش (°C)", min_value=0.1, max_value=5.0, value=1.0, step=0.1
+        )
+        weather_source = st.selectbox(
+            "منبع داده آب‌وهوایی",
+            options=["epw", "csv", "synthetic"],
+            format_func=lambda s: {
+                "epw": "EPW کاشان (داده واقعی)",
+                "csv": "فایل CSV کاربر",
+                "synthetic": "پروفایل دستی (سنتتیک)",
+            }[s],
+        )
+
+    # ---- تنظیمات اتاق، برنامه حضور و آب‌وهوای دستی ----
+    st.subheader("تنظیمات اتاق و برنامه حضور")
+    rc1, rc2, rc3 = st.columns(3)
+    with rc1:
+        room_length_m = st.number_input(
+            "طول اتاق (m)", min_value=1.0, max_value=30.0, value=4.0, step=0.5
+        )
+        room_width_m = st.number_input(
+            "عرض اتاق (m)", min_value=1.0, max_value=30.0, value=3.5, step=0.5
+        )
+        room_height_m = st.number_input(
+            "ارتفاع اتاق (m)", min_value=2.0, max_value=6.0, value=2.7, step=0.1
+        )
+    with rc2:
+        occupants = st.number_input(
+            "تعداد ساکنان هنگام حضور", min_value=0, max_value=20, value=2, step=1
+        )
+        occupied_start_hour = st.number_input(
+            "ساعت شروع حضور", min_value=0, max_value=24, value=8, step=1
+        )
+        occupied_end_hour = st.number_input(
+            "ساعت پایان حضور", min_value=0, max_value=24, value=23, step=1
+        )
+    with rc3:
+        mean_outdoor_c = st.number_input(
+            "میانگین دمای خارجی (در صورت عدم استفاده از EPW) (°C)",
+            min_value=-10.0,
+            max_value=55.0,
+            value=36.0,
+            step=0.5,
+        )
+        daily_amplitude_c = st.number_input(
+            "دامنه روزانه دما (°C)",
+            min_value=0.0,
+            max_value=15.0,
+            value=5.0,
+            step=0.5,
+        )
+    if occupied_start_hour == occupied_end_hour:
+        st.warning("ساعت شروع و پایان حضور برابر است؛ بازه حضور خالی خواهد بود.")
+
+    csv_weather_records = None
+    if weather_source == "csv":
+        uploaded_weather = st.file_uploader(
+            "فایل CSV آب‌وهوا (ستون دمای خشک الزامی است)",
+            type=["csv"],
+            key="weather_csv",
+        )
+        if uploaded_weather is not None and load_weather_csv is not None:
+            try:
+                csv_weather_records = load_weather_csv(uploaded_weather.getvalue())
+                st.success(f"{len(csv_weather_records)} ردیف معتبر از CSV خوانده شد.")
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"خواندن CSV آب‌وهوا شکست خورد: {exc}")
+                csv_weather_records = None
+
+    st.divider()
+
+    # ---- سناریوها ----
+    st.subheader("سناریوها")
+    st.caption(
+        "سناریو A = مبنا (Legacy)، سناریو B = بهینه‌سازی‌شده (Adaptive setpoint)"
+    )
+
+    run_col1, run_col2 = st.columns(2)
+    with run_col1:
+        run_baseline = st.button("اجرا: مبنا (Baseline)", type="primary")
+    with run_col2:
+        run_optimized = st.button("اجرا: بهینه‌سازی شده (Optimized/Adaptive)")
+
+    # ---- انتخاب دستگاه ----
+    selected_device = None
+    for d in devices:
+        if f"{d['manufacturer']} — {d['model']}" == device_choice:
+            selected_device = d
+            break
+
+    if selected_device:
+        capacity_value = _positive_or_none(
+            selected_device.get("rated_cooling_capacity_w")
+        )
+        input_value = _positive_or_none(selected_device.get("rated_input_power_w"))
+        capacity_text = (
+            f"{capacity_value:,.0f}" if capacity_value is not None else "نامشخص (UNKNOWN)"
+        )
+        input_text = (
+            f"{input_value:,.0f}" if input_value is not None else "نامشخص (UNKNOWN)"
+        )
+        st.info(
+            f"دستگاه انتخاب‌شده: {selected_device['manufacturer']} {selected_device['model']} | "
+            f"نوع: {selected_device['ac_type']} | ظرفیت: {capacity_text} W | "
+            f"قدرت ورودی: {input_text} W | "
+            f"سطح اعتماد: {selected_device.get('confidence') or 'نامشخص'}"
+        )
+        if input_value is None:
+            st.warning(
+                "توان ورودی این دستگاه در بانک داده موجود نیست؛ انرژی و COP "
+                "با برچسب UNKNOWN گزارش می‌شوند و شبیه‌سازی حرارتی ادامه دارد."
+            )
+
+    # ---- اجرای شبیه‌سازی ----
+    def _build_config() -> dict[str, Any]:
+        return {
+            "simulation": {
+                "duration_hours": float(duration_h),
+                "dt_minutes": int(dt_min),
+                "initial_indoor_c": float(initial_indoor_c),
+                "occupied_start_hour": float(occupied_start_hour),
+                "occupied_end_hour": float(occupied_end_hour),
+            },
+            "room": {
+                "ua_w_per_k": 180.0,
+                "thermal_capacity_wh_per_k": 4500.0,
+                "internal_gain_w_occupied": 350.0,
+                "internal_gain_w_unoccupied": 80.0,
+                "solar_gain_w_peak": 650.0,
+                "length_m": float(room_length_m),
+                "width_m": float(room_width_m),
+                "height_m": float(room_height_m),
+                "occupants": int(occupants),
+            },
+            "weather": {
+                "mean_outdoor_c": float(mean_outdoor_c),
+                "daily_amplitude_c": float(daily_amplitude_c),
+            },
+            "ac": {
+                "power_unknown": (
+                    _positive_or_none(selected_device.get("rated_input_power_w"))
+                    is None
+                    if selected_device
+                    else False
+                ),
+                "fixed_speed": {
+                    "cooling_capacity_w": _positive_or_none(
+                        selected_device.get("rated_cooling_capacity_w")
+                    )
+                    if selected_device
+                    else 7034.0,
+                    "input_power_w": _positive_or_none(
+                        selected_device.get("rated_input_power_w")
+                    )
+                    if selected_device
+                    else 2100.0,
+                },
+                "inverter": {
+                    "max_cooling_capacity_w": _positive_or_none(
+                        selected_device.get("rated_cooling_capacity_w")
+                    )
+                    if selected_device
+                    else 5200.0,
+                    "max_input_power_w": _positive_or_none(
+                        selected_device.get("rated_input_power_w")
+                    )
+                    if selected_device
+                    else 1700.0,
+                    "min_fraction": 0.22,
+                },
+            },
+            "comfort": {
+                "occupied_setpoint_c": float(occupied_setpoint_c),
+                "unoccupied_setpoint_c": float(unoccupied_setpoint_c),
+                "deadband_c": float(deadband_c),
+                "comfort_tolerance_c": float(comfort_tolerance_c),
+            },
+        }
+
+    def _run(controller_type: str, use_economizer: bool, label: str) -> None:
+        config = _build_config()
+        use_epw_flag = weather_source == "epw"
+        records = csv_weather_records if weather_source == "csv" else None
+
+        if use_epw_flag:
+            try:
+                load_kashan_weather()
+            except Exception as exc:  # noqa: BLE001
+                st.warning(
+                    f"بارگذاری EPW شکست خورد: {exc}. از پروفایل سنتیک استفاده می‌شود."
+                )
+                use_epw_flag = False
+
+        if weather_source == "csv" and records is None:
+            st.warning(
+                "داده CSV معتبری بارگذاری نشده است؛ از پروفایل سنتیک استفاده می‌شود."
+            )
+
+        try:
+            summaries = run_all(
+                config_data=config,
+                use_epw=use_epw_flag,
+                epw_start_index=0,
+                controller_type=controller_type,
+                use_economizer=use_economizer,
+                weather_records=records,
+            )
+            st.session_state.simulation_results = summaries
+            st.success(f"شبیه‌سازی «{label}» با موفقیت اجرا شد.")
+            st.rerun()
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"خطا در اجرای شبیه‌سازی: {exc}")
+
+    if run_baseline and selected_device:
+        _run("legacy", False, "مبنا")
+    if run_optimized and selected_device:
+        _run("adaptive", True, "بهینه‌سازی شده (Adaptive + Economizer)")
+
+    # ---- ذخیره سناریو برای بازتولید (canonical) ----
+    if selected_device and SimulationScenario is not None:
+        st.divider()
+        st.subheader("ذخیره سناریو (قابل بازتولید)")
+        scenario_name = st.text_input(
+            "نام سناریو",
+            value=f"scenario_{selected_device.get('manufacturer', '')}_{selected_device.get('model', '')}".strip(
+                "_ "
+            ),
+        )
+        if st.button("ذخیره سناریو"):
+            device_key = (
+                str(selected_device.get("manufacturer", "")),
+                str(selected_device.get("model", "")),
+            )
+            scenario = SimulationScenario(
+                name=scenario_name or "scenario",
+                config=_build_config(),
+                device_key=device_key,
+                description="ذخیره‌شده از فضای کار شبیه‌سازی",
+                created_at=datetime.now(UTC).isoformat(),
+            )
+            safe_name = "".join(
+                ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in scenario.name
+            )
+            scenario_path = SCENARIOS_DIR / f"{safe_name}.json"
+            scenario_path.write_text(
+                json.dumps(scenario.to_dict(), ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            st.success(f"سناریو ذخیره شد: {scenario_path.name}")
+
+    st.divider()
+
+    # ---- نمایش نتایج ----
+    st.subheader("نتایج شبیه‌سازی")
+    summaries = st.session_state.simulation_results
+    if summaries:
+        df_sum = pd.DataFrame(summaries)
+        show_cols = [
+            c
+            for c in [
+                "ac_kind",
+                "strategy",
+                "energy_kwh",
+                "eco_energy_kwh",
+                "mean_indoor_c",
+                "min_indoor_c",
+                "max_indoor_c",
+                "compressor_runtime_hours",
+                "compressor_starts",
+            ]
+            if c in df_sum.columns
+        ]
+        st.dataframe(df_sum[show_cols], use_container_width=True)
+
+        # نمودار مقایسه انرژی
+        if len(df_sum) >= 1:
+            fig = go.Figure()
+            fig.add_trace(
+                go.Bar(
+                    x=df_sum.get("ac_kind", pd.Series([])).astype(str)
+                    + " / "
+                    + df_sum.get("strategy", pd.Series([])).astype(str),
+                    y=df_sum.get("energy_kwh", pd.Series([])),
+                    name="مصرف انرژی (kWh)",
+                    marker_color="#2563eb",
+                )
+            )
+            fig.update_layout(
+                title="مقایسه مصرف انرژی بین سناریوها",
+                xaxis_title="سناریو",
+                yaxis_title="انرژی (kWh)",
+                height=400,
+                template="plotly_white",
+            )
+            st.plotly_chart(fig, use_container_width=True)
+
+        # محاسبه صرفه‌جویی (اگر هر دو سناریو وجود داشته باشند)
+        baseline_row = df_sum[df_sum.get("strategy", "") == "baseline"]
+        optimized_row = df_sum[
+            df_sum.get("strategy", "") == "scheduled"
+        ]  # adaptive maps to scheduled in run_all
+        if not baseline_row.empty and not optimized_row.empty:
+            base_kwh = float(baseline_row.iloc[0]["energy_kwh"])
+            opt_kwh = float(optimized_row.iloc[0]["energy_kwh"])
+            savings = base_kwh - opt_kwh
+            savings_pct = (savings / base_kwh * 100) if base_kwh > 0 else 0.0
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                _metric("مصرف مبنا", f"{base_kwh:.3f}", "kWh")
+            with c2:
+                _metric("مصرف بهینه‌سازی شده", f"{opt_kwh:.3f}", "kWh")
+            with c3:
+                _metric("تخمین صرفه‌جویی", f"{savings:.3f} ({savings_pct:.1f}%)", "kWh")
+            st.caption("⚠️ اعداد شبیه‌سازی هستند، نه اندازه‌گیری دنیای واقعی.")
+    else:
+        st.info("هنوز نتیجه شبیه‌سازی وجود ندارد. دکمه اجرا را بفشارید.")
+
+    # ---- نتایج ذخیره‌شده در results/ ----
+    st.divider()
+    st.subheader("فایل‌های خروجی در results/")
+    csv_files = sorted(RESULTS_DIR.glob("simulation_results.csv"))
+    json_files = sorted(RESULTS_DIR.glob("summary.json"))
+    if csv_files or json_files:
+        st.write(f"نتایج آخرین اجرا در: `{RESULTS_DIR}`")
+        for f in csv_files + json_files:
+            st.write(f"• {f.name}")
+    else:
+        st.info("فایلی در results/ وجود ندارد.")
+
+
+# =====================================================================
+# صفحه: گزارشات (Reports)
+# =====================================================================
+def page_reports() -> None:
+    st.title("📊 گزارشات — Reports")
+    st.caption(
+        "انرژی، قدرت، دما، رطوبت، زمان کار، آسایش، تخمین صرفه‌جویی، عدم قطعیت، و کیفیت داده. "
+        "نتایج را می‌توان به CSV / JSON صادر کرد."
+    )
+
+    summaries = st.session_state.simulation_results
+    if not summaries:
+        st.info(
+            "هنوز شبیه‌سازی اجرا نشده است. ابتدا در صفحهٔ «شبیه‌سازی» اجرا انجام دهید."
+        )
+        return
+
+    df_sum = pd.DataFrame(summaries)
+
+    # ---- گزارش انرژی ----
+    st.subheader("گزارش انرژی")
+    if "energy_kwh" in df_sum.columns:
+        total_energy = float(df_sum["energy_kwh"].sum())
+        _metric("مصرف کل", f"{total_energy:.3f}", "kWh")
+        _metric("میانگین در هر سناریو", f"{df_sum['energy_kwh'].mean():.3f}", "kWh")
+        _metric("بیشترین مصرف", f"{df_sum['energy_kwh'].max():.3f}", "kWh")
+        _metric("کمترین مصرف", f"{df_sum['energy_kwh'].min():.3f}", "kWh")
+
+    # ---- گزارش قدرت ----
+    st.subheader("گزارش قدرت و زمان کار")
+    if "compressor_runtime_hours" in df_sum.columns:
+        _metric(
+            "کل زمان کار کمپرسور",
+            f"{df_sum['compressor_runtime_hours'].sum():.2f}",
+            "ساعت",
+        )
+        _metric(
+            "تعداد استارت‌ها",
+            int(df_sum.get("compressor_starts", pd.Series([0])).sum()),
+            "بار",
+        )
+
+    # ---- گزارش دما و آسایش ----
+    st.subheader("گزارش دما و آسایش")
+    if "mean_indoor_c" in df_sum.columns:
+        _metric("میانگین دما داخلی", f"{df_sum['mean_indoor_c'].mean():.2f}", "°C")
+    if "occupied_total_comfort_degree_hours" in df_sum.columns:
+        _metric(
+            "مجموع عدم آسایش کل",
+            f"{df_sum['occupied_total_comfort_degree_hours'].sum():.2f}",
+            "°C·h",
+        )
+
+    # ---- تخمین صرفه‌جویی ----
+    st.subheader("مقایسه انرژی: پایه در برابر بهینه‌سازی‌شده")
+    tariff_per_kwh = st.number_input(
+        "تعرفه برق (واحد پولی به‌ازای هر kWh) — ۰ یعنی بدون محاسبه هزینه",
+        min_value=0.0,
+        max_value=1000000.0,
+        value=0.0,
+        step=0.1,
+    )
+    baseline_row = df_sum[df_sum.get("strategy", "") == "baseline"]
+    optimized_row = df_sum[df_sum.get("strategy", "") == "scheduled"]
+    if not baseline_row.empty and not optimized_row.empty:
+        baseline_summary = baseline_row.iloc[0].to_dict()
+        optimized_summary = optimized_row.iloc[0].to_dict()
+        if compare_summaries is not None:
+            comparison = compare_summaries(
+                baseline_summary,
+                optimized_summary,
+                tariff_per_kwh=tariff_per_kwh if tariff_per_kwh > 0 else None,
+            )
+        else:
+            base_kwh = float(baseline_summary.get("energy_kwh", 0.0))
+            opt_kwh = float(optimized_summary.get("energy_kwh", 0.0))
+            comparison = {
+                "savings_kwh": base_kwh - opt_kwh,
+                "savings_pct": ((base_kwh - opt_kwh) / base_kwh * 100.0)
+                if base_kwh > 0
+                else 0.0,
+                "baseline_energy_kwh": base_kwh,
+                "optimized_energy_kwh": opt_kwh,
+                "baseline_peak_power_w": float(
+                    baseline_summary.get("max_power_w", 0.0)
+                ),
+                "optimized_peak_power_w": float(
+                    optimized_summary.get("max_power_w", 0.0)
+                ),
+            }
+        if comparison.get("savings_kwh") is None:
+            st.info(
+                "صرفه‌جویی قابل‌محاسبه نیست (UNKNOWN): توان ورودی دستگاه در "
+                "بانک داده موجود نیست. شاخص‌های حرارتی همچنان معتبرند."
+            )
+        else:
+            _metric(
+                "صرفه‌جویی تخمینی",
+                f"{comparison['savings_kwh']:.3f} ({comparison['savings_pct']:.1f}%)",
+                "kWh",
+            )
+            peak_text = (
+                f"{comparison['baseline_peak_power_w']:.0f} / "
+                f"{comparison['optimized_peak_power_w']:.0f}"
+                if comparison.get("baseline_peak_power_w") is not None
+                and comparison.get("optimized_peak_power_w") is not None
+                else "UNKNOWN"
+            )
+            _metric(
+                "توان پیک پایه / بهینه",
+                peak_text,
+                "W",
+            )
+        if "cost_savings" in comparison:
+            _metric(
+                "صرفه‌جویی هزینه تخمینی",
+                f"{comparison['cost_savings']:.2f}",
+                "واحد پولی",
+            )
+        st.caption(
+            "⚠️ اعداد شبیه‌سازی (SIMULATED) هستند، نه اندازه‌گیری دنیای واقعی. "
+            "شرایط دو سناریو یکسان است."
+        )
+
+    # ---- کالیبراسیون با داده اندازه‌گیری‌شده ----
+    st.subheader("کالیبراسیون مدل در برابر داده اندازه‌گیری‌شده")
+    st.caption(
+        "دو فایل CSV با ستون زمان مشترک بارگذاری کنید: اندازه‌گیری واقعی شما "
+        "(USER_PROVIDED) و خروجی شبیه‌سازی با همان زمان‌ها (SIMULATED). "
+        "هم‌ترازسازی بر اساس اشتراک زمانی انجام می‌شود."
+    )
+    if evaluate_calibration is not None and pair_by_timestamp is not None:
+        cal_col1, cal_col2 = st.columns(2)
+        with cal_col1:
+            measured_upload = st.file_uploader(
+                "CSV اندازه‌گیری‌شده (واقعی)", type=["csv"], key="cal_measured"
+            )
+        with cal_col2:
+            simulated_upload = st.file_uploader(
+                "CSV شبیه‌سازی‌شده", type=["csv"], key="cal_simulated"
+            )
+        time_col_name = st.text_input("نام ستون زمان مشترک", value="timestamp")
+        measured_value_name = st.text_input(
+            "نام ستون مقدار اندازه‌گیری", value="indoor_temp_c"
+        )
+        simulated_value_name = st.text_input(
+            "نام ستون مقدار شبیه‌سازی", value="indoor_c"
+        )
+        validation_fraction = st.slider(
+            "کسر بخش اعتبارسنجی پایانی", min_value=0.05, max_value=0.5, value=0.2
+        )
+        if measured_upload is not None and simulated_upload is not None:
+            try:
+                measured_rows = pd.read_csv(measured_upload).to_dict("records")
+                simulated_rows = pd.read_csv(simulated_upload).to_dict("records")
+                _times, measured_values, simulated_values = pair_by_timestamp(
+                    measured_rows,
+                    simulated_rows,
+                    measured_value_name,
+                    simulated_value_name,
+                    time_key=time_col_name,
+                )
+                calibration_result = evaluate_calibration(
+                    measured_values,
+                    simulated_values,
+                    validation_fraction=validation_fraction,
+                )
+                for subset_label, subset_key in (
+                    ("کل", "overall"),
+                    ("کالیبراسیون", "calibration"),
+                    ("اعتبارسنجی", "validation"),
+                ):
+                    subset = calibration_result[subset_key]
+                    st.write(
+                        f"**{subset_label}** (n={subset['n']}): "
+                        f"MAE={subset['mae']:.3f}، RMSE={subset['rmse']:.3f}، "
+                        f"bias={subset['bias']:.3f}، حداکثر خطا={subset['max_abs_error']:.3f} °C"
+                    )
+                st.caption(
+                    "خطا = شبیه‌سازی − اندازه‌گیری. این شاخص‌ها کیفیت مدل را روی "
+                    "داده ورودی شما نشان می‌دهند و نتیجه اندازه‌گیری واقعی محسوب نمی‌شوند."
+                )
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"کالیبراسیون انجام نشد: {exc}")
+
+    # ---- عدم قطعیت ----
+    st.subheader("عدم قطعیت و کیفیت داده")
+    st.info(
+        "مدل حراری ۱R1C و پارامترهای کولر با برچسب ASSUMED هستند. عدم قطعیت در خروجی شبیه‌سازی به فرضیه‌های ورودی लौट می‌آید."
+    )
+    uncertainty_items = [
+        ("مدل حراری", "۱R1C ساده‌شده — عدم قطعیت متوسط"),
+        ("پارامترهای کولر", "ASSUMED — نیاز به کالیبراسیون با داده واقعی"),
+        ("آب‌هوایی", "EPW TMYx (سال تیپیک) — نه اندازه‌گیری لحظه‌ای"),
+        ("نقطه calidad", "معمولاً ±۱ °C"),
+    ]
+    for item, desc in uncertainty_items:
+        st.write(f"• {item}: {desc}")
+
+    # ---- صدور گزارش ----
+    st.divider()
+    st.subheader("صدور گزارش")
+    report_col1, report_col2 = st.columns(2)
+    with report_col1:
+        if st.button("صدور summaries.json"):
+            path = RESULTS_DIR / "report_summary.json"
+            path.write_text(
+                json.dumps(summaries, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            st.success(f"ذخیره شد: {path}")
+    with report_col2:
+        if st.button("صدور summary.csv"):
+            path = RESULTS_DIR / "report_summary.csv"
+            df_sum.to_csv(path, index=False, encoding="utf-8-sig")
+            st.success(f"ذخیره شد: {path}")
+
+    # ---- جدول کامل ----
+    st.subheader("جدول کامل خلاصه‌ها")
+    st.dataframe(df_sum, use_container_width=True)
+
+
+# =====================================================================
+# ناوبری اصلی
+# =====================================================================
+def main() -> None:
+    st.sidebar.title("❄️ HORUS AC Energy Management")
+    st.sidebar.caption("فاز ۱ — رابط کاربری اولیه (محلی، ویندوز)")
+
+    tabs = [
+        "داشبورد",
+        "ثبت دستگاه",
+        "ورودی داده",
+        "شبیه‌سازی",
+        "گزارشات",
+    ]
+    icons = {
+        "داشبورد": "📊",
+        "ثبت دستگاه": "📋",
+        "ورودی داده": "📥",
+        "شبیه‌سازی": "🧪",
+        "گزارشات": "📊",
+    }
+
+    choice = st.sidebar.radio(
+        "فهرست", tabs, format_func=lambda x: f"{icons.get(x, '')} {x}"
+    )
+    st.session_state.active_tab = choice
+
+    st.sidebar.divider()
+    st.sidebar.caption("نسخه: v0.1 — فاز ۱")
+    st.sidebar.caption(
+        "⚠️ تمام خروجی‌ها شبیه‌سازی هستند مگر اینکه از داده‌های اندازه‌گذاری شده استفاده شود."
+    )
+
+    if choice == "داشبورد":
+        page_dashboard()
+    elif choice == "ثبت دستگاه":
+        page_device_registry()
+    elif choice == "ورودی داده":
+        page_data_import()
+    elif choice == "شبیه‌سازی":
+        page_simulation()
+    elif choice == "گزارشات":
+        page_reports()
+
+
+if __name__ == "__main__":
+    main()

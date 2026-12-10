@@ -1,0 +1,245 @@
+
+
+========== .\acsim\thermal.py ==========
+
+from dataclasses import dataclass
+import math
+
+@dataclass
+class Room:
+    ua_w_per_k: float
+    thermal_capacity_wh_per_k: float
+    indoor_c: float
+
+    def step(self, outdoor_c: float, internal_gain_w: float,
+             solar_gain_w: float, cooling_w: float, dt_hours: float) -> float:
+        """Forward-Euler 1R1C model. Positive cooling_w removes heat."""
+        if self.thermal_capacity_wh_per_k <= 0 or dt_hours <= 0:
+            raise ValueError("Thermal capacity and time step must be positive.")
+        net_heat_w = (
+            self.ua_w_per_k * (outdoor_c - self.indoor_c)
+            + internal_gain_w + solar_gain_w - cooling_w
+        )
+        self.indoor_c += (net_heat_w / self.thermal_capacity_wh_per_k) * dt_hours
+        return self.indoor_c
+
+def synthetic_outdoor_temperature(hour: float, mean_c: float, amplitude_c: float) -> float:
+    # Warmest around 15:00; smooth illustrative daily profile.
+    return mean_c + amplitude_c * math.sin(2 * math.pi * (hour - 9.0) / 24.0)
+
+
+========== .\acsim\air_conditioner.py ==========
+
+from dataclasses import dataclass
+
+@dataclass
+class FixedSpeedAC:
+    cooling_capacity_w: float
+    input_power_w: float
+    is_on: bool = False
+
+    def deliver(self, indoor_c: float, setpoint_c: float, deadband_c: float):
+        if indoor_c >= setpoint_c + deadband_c / 2:
+            self.is_on = True
+        elif indoor_c <= setpoint_c - deadband_c / 2:
+            self.is_on = False
+        return (self.cooling_capacity_w if self.is_on else 0.0,
+                self.input_power_w if self.is_on else 0.0)
+
+@dataclass
+class InverterAC:
+    max_cooling_capacity_w: float
+    max_input_power_w: float
+    min_fraction: float = 0.22
+
+    def deliver(self, indoor_c: float, setpoint_c: float, deadband_c: float):
+        error = indoor_c - setpoint_c
+        if error <= 0:
+            fraction = 0.0
+        else:
+            # Simplified proportional modulation; not a compressor drive model.
+            fraction = min(1.0, max(self.min_fraction, error / 4.0))
+        return self.max_cooling_capacity_w * fraction, self.max_input_power_w * (fraction ** 1.08)
+
+
+========== .\acsim\controllers.py ==========
+
+def baseline_setpoint(hour: float, occupied: bool, config: dict) -> float:
+    # Baseline: constant comfort setpoint throughout the day.
+    return float(config["comfort"]["occupied_setpoint_c"])
+
+def scheduled_setpoint(hour: float, occupied: bool, config: dict) -> float:
+    # Illustrative schedule: relaxed setpoint while unoccupied.
+    if occupied:
+        return float(config["comfort"]["occupied_setpoint_c"])
+    return float(config["comfort"]["unoccupied_setpoint_c"])
+
+def occupancy_profile(hour: float) -> bool:
+    # Example only: occupied 08:00–23:00.
+    return 8.0 <= (hour % 24.0) < 23.0
+
+
+========== .\acsim\simulation.py ==========
+
+import csv
+import json
+from pathlib import Path
+from .thermal import Room, synthetic_outdoor_temperature
+from .air_conditioner import FixedSpeedAC, InverterAC
+from .controllers import baseline_setpoint, scheduled_setpoint, occupancy_profile
+
+def run_case(config: dict, ac_kind: str, strategy: str):
+    sim = config["simulation"]
+    room_cfg = config["room"]
+    ac_cfg = config["ac"]
+    dt_h = sim["dt_minutes"] / 60.0
+    steps = int(sim["duration_hours"] / dt_h)
+
+    room = Room(room_cfg["ua_w_per_k"], room_cfg["thermal_capacity_wh_per_k"],
+                sim["initial_indoor_c"])
+    if ac_kind == "fixed_speed":
+        ac = FixedSpeedAC(**ac_cfg["fixed_speed"])
+    elif ac_kind == "inverter":
+        ac = InverterAC(**ac_cfg["inverter"])
+    else:
+        raise ValueError(f"Unknown AC kind: {ac_kind}")
+
+    rows = []
+    energy_kwh = 0.0
+    comfort_degree_hours = 0.0
+    for i in range(steps):
+        hour = i * dt_h
+        occupied = occupancy_profile(hour)
+        sp = (baseline_setpoint if strategy == "baseline" else scheduled_setpoint)(
+            hour, occupied, config
+        )
+        outdoor = synthetic_outdoor_temperature(
+            hour, config["weather"]["mean_outdoor_c"],
+            config["weather"]["daily_amplitude_c"]
+        )
+        solar = room_cfg["solar_gain_w_peak"] * max(
+            0.0, __import__("math").sin(__import__("math").pi * ((hour - 6) % 24) / 12)
+        )
+        internal = (room_cfg["internal_gain_w_occupied"] if occupied
+                    else room_cfg["internal_gain_w_unoccupied"])
+
+        cooling_w, power_w = ac.deliver(
+            room.indoor_c, sp, config["comfort"]["deadband_c"]
+        )
+        room.step(outdoor, internal, solar, cooling_w, dt_h)
+        energy_kwh += power_w * dt_h / 1000.0
+        if occupied:
+            comfort_degree_hours += max(
+                0.0, room.indoor_c - (sp + 1.0)
+            ) * dt_h
+
+        rows.append({
+            "time_h": round(hour, 4), "outdoor_c": outdoor,
+            "indoor_c": room.indoor_c, "setpoint_c": sp,
+            "occupied": int(occupied), "cooling_w": cooling_w,
+            "power_w": power_w, "energy_kwh_cumulative": energy_kwh
+        })
+    return rows, {
+        "ac_kind": ac_kind, "strategy": strategy,
+        "energy_kwh": energy_kwh,
+        "occupied_overtemp_degree_hours": comfort_degree_hours,
+        "final_indoor_c": room.indoor_c
+    }
+
+def run_all(config_path="config.json", output_dir="results"):
+    config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    all_rows, summaries = [], []
+    for ac_kind in ("fixed_speed", "inverter"):
+        for strategy in ("baseline", "scheduled"):
+            rows, summary = run_case(config, ac_kind, strategy)
+            summaries.append(summary)
+            for row in rows:
+                all_rows.append({"ac_kind": ac_kind, "strategy": strategy, **row})
+
+    csv_path = out / "simulation_results.csv"
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(all_rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(all_rows)
+
+    (out / "summary.json").write_text(
+        json.dumps(summaries, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    _plot(all_rows, out)
+    return summaries
+
+def _plot(rows, out):
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return
+    fig, ax = plt.subplots(figsize=(11, 5))
+    for ac in ("fixed_speed", "inverter"):
+        for strategy in ("baseline", "scheduled"):
+            subset = [r for r in rows if r["ac_kind"] == ac and r["strategy"] == strategy]
+            ax.plot([r["time_h"] for r in subset], [r["indoor_c"] for r in subset],
+                    label=f"{ac} / {strategy}")
+    ax.set(xlabel="Time (h)", ylabel="Indoor temperature (°C)",
+           title="Illustrative indoor temperature comparison")
+    ax.grid(True); ax.legend(); fig.tight_layout()
+    fig.savefig(out / "temperature_comparison.png", dpi=150); plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(11, 5))
+    for ac in ("fixed_speed", "inverter"):
+        for strategy in ("baseline", "scheduled"):
+            subset = [r for r in rows if r["ac_kind"] == ac and r["strategy"] == strategy]
+            ax.plot([r["time_h"] for r in subset], [r["power_w"] for r in subset],
+                    label=f"{ac} / {strategy}")
+    ax.set(xlabel="Time (h)", ylabel="Modeled input power (W)",
+           title="Illustrative modeled AC input power")
+    ax.grid(True); ax.legend(); fig.tight_layout()
+    fig.savefig(out / "power_comparison.png", dpi=150); plt.close(fig)
+
+
+========== .\tests\test_models.py ==========
+
+import json
+import unittest
+from pathlib import Path
+from acsim.thermal import Room
+from acsim.air_conditioner import FixedSpeedAC, InverterAC
+from acsim.simulation import run_case
+
+CONFIG = json.loads(Path("config.json").read_text(encoding="utf-8"))
+
+class TestThermalModel(unittest.TestCase):
+    def test_cooling_reduces_temperature(self):
+        room = Room(100.0, 5000.0, 30.0)
+        before = room.indoor_c
+        room.step(30.0, 0.0, 0.0, 1000.0, 1/12)
+        self.assertLess(room.indoor_c, before)
+
+    def test_heating_increases_temperature(self):
+        room = Room(100.0, 5000.0, 25.0)
+        before = room.indoor_c
+        room.step(35.0, 200.0, 0.0, 0.0, 1/12)
+        self.assertGreater(room.indoor_c, before)
+
+class TestACModels(unittest.TestCase):
+    def test_fixed_speed_switches_on(self):
+        ac = FixedSpeedAC(5000, 1600)
+        _, power = ac.deliver(27.0, 25.0, 0.6)
+        self.assertEqual(power, 1600)
+
+    def test_inverter_power_is_nonnegative(self):
+        ac = InverterAC(5200, 1700)
+        _, power = ac.deliver(28.0, 25.0, 0.6)
+        self.assertGreaterEqual(power, 0)
+
+class TestSimulation(unittest.TestCase):
+    def test_case_outputs_positive_energy(self):
+        _, summary = run_case(CONFIG, "fixed_speed", "baseline")
+        self.assertGreater(summary["energy_kwh"], 0)
+        self.assertGreater(summary["final_indoor_c"], -10)
+
+if __name__ == "__main__":
+    unittest.main()

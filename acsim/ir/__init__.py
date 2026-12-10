@@ -1,0 +1,68 @@
+"""رجیستری آداپتورهای پروتکل IR و کاتالوگ پروتکل‌ها."""
+
+import json
+from pathlib import Path
+
+from ..core import AcCommand
+from .base import IRFrame, build_command_record
+from .carrier import CarrierAc64Adapter
+from .gree import GreeAdapter
+from .midea import MideaAdapter
+
+_ADAPTERS = {
+    "GREE": GreeAdapter(),
+    "CARRIER_AC": CarrierAc64Adapter(),
+    "CARRIER_AC64": CarrierAc64Adapter(),
+    "MIDEA": MideaAdapter(),
+}
+
+__all__ = [
+    "CarrierAc64Adapter",
+    "GreeAdapter",
+    "IRFrame",
+    "MideaAdapter",
+    "build_command_record",
+    "get_adapter",
+    "list_supported_protocols",
+    "load_protocol_catalog",
+    "serialize_command",
+]
+
+
+def get_adapter(protocol_name: str):
+    key = str(protocol_name).strip().upper()
+    adapter = _ADAPTERS.get(key)
+    if adapter is None:
+        raise ValueError(
+            f"پروتکل IR پشتیبانی‌شده نیست: {protocol_name}. "
+            f"پروتکل‌های موجود: {sorted(set(_ADAPTERS.keys()))}"
+        )
+    return adapter
+
+
+def list_supported_protocols() -> list[str]:
+    return sorted(
+        {adapter.protocol_name for adapter in _ADAPTERS.values()} | {"CARRIER_AC64"}
+    )
+
+
+def serialize_command(protocol_name: str, command: AcCommand) -> IRFrame:
+    adapter = get_adapter(protocol_name)
+    return adapter.serialize(command)
+
+
+def load_protocol_catalog(
+    db_path: str | Path | None = None,
+) -> dict[str, dict]:
+    """خواندن کاتالوگ پروتکل‌های IR از compatibility_database.json."""
+    if db_path is None:
+        db_path = (
+            Path(__file__).resolve().parents[2]
+            / "compatibility"
+            / "compatibility_database.json"
+        )
+    path = Path(db_path)
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return dict(data.get("ir_protocols", {}))

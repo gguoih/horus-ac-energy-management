@@ -1,0 +1,9 @@
+# AC Energy Management - Core Runtime Dependencies
+# پکیج‌های ضروری اجرای شبیه‌سازی و داشبورد (فقط وابستگی‌های واقعاً مصرف‌شده)
+# نصب: pip install -r requirements.txt
+
+pandas>=1.5
+matplotlib>=3.8
+plotly>=5.0
+streamlit>=1.28
+openpyxl>=3.0

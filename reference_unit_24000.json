@@ -1,0 +1,73 @@
+{
+  "reference_id": "GPLUS_GAC_HF24TQ1",
+  "manufacturer": "GPlus / Goldiran",
+  "model": "GAC-HF24TQ1",
+  "unit_type": "wall_mounted_fixed_speed_split_ac",
+  "compressor_type": "rotary_fixed_speed",
+  "refrigerant": "R410A",
+  "climate_class": "T1",
+  "cooling_capacity_btu_per_hour": 24500,
+  "cooling_capacity_w": 7179,
+  "heating_capacity_btu_per_hour": 25500,
+  "rated_voltage_min_v": 220,
+  "rated_voltage_max_v": 240,
+  "rated_frequency_hz": 50,
+  "phase": 1,
+  "rated_cooling_current_a": 10.0,
+  "eer": 3.21,
+  "estimated_cooling_input_power_w": 2237,
+  "confirmed_rated_input_power_w": null,
+  "power_factor": null,
+  "data_quality": {
+    "model_and_fixed_speed": "secondary_source_reported",
+    "capacity": "secondary_source_reported",
+    "electrical_supply": "secondary_source_reported",
+    "cooling_current": "secondary_source_reported",
+    "eer": "secondary_source_reported",
+    "input_power": "calculated_from_capacity_and_eer",
+    "manufacturer_nameplate_verified": false
+  },
+  "sources": [
+    {
+      "url": "https://www.entekhabcenter.com/gplus-24000-air-conditioner-model-gac-hf24tq1",
+      "type": "retailer_product_specification",
+      "supports": [
+        "model",
+        "fixed_speed",
+        "capacity",
+        "voltage",
+        "frequency",
+        "cooling_current",
+        "eer",
+        "refrigerant"
+      ]
+    },
+    {
+      "url": "https://liatahvie.com/shop/page/31/",
+      "type": "HVAC_retailer_listing",
+      "supports": [
+        "model",
+        "rotary_compressor",
+        "non_inverter",
+        "capacity",
+        "refrigerant"
+      ]
+    },
+    {
+      "url": "https://www.technolife.com/product-24490/",
+      "type": "retailer_product_specification",
+      "supports": [
+        "model",
+        "cooling_capacity",
+        "reported_input_power_and_eer"
+      ]
+    }
+  ],
+  "engineering_notes": [
+    "This is a provisional reference unit for simulation and design.",
+    "Estimated input power is not a verified nameplate value.",
+    "Do not use this record to claim measured energy savings.",
+    "Verify all electrical ratings against manufacturer documentation before hardware design.",
+    "Do not switch or interrupt mains power as an external energy-saving control method."
+  ]
+}

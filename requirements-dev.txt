@@ -1,0 +1,10 @@
+# AC Energy Management - Development Dependencies
+# پکیج‌های توسعه، تست و کنترل کیفیت کد
+# نصب: pip install -r requirements-dev.txt
+
+pytest>=7.0
+pytest-cov>=4.0
+hypothesis>=6.0
+coverage>=7.0
+ruff>=0.17
+jupyterlab>=4.0
