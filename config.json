@@ -36,5 +36,11 @@
                     "occupied_setpoint_c":  25.0,
                     "unoccupied_setpoint_c":  27.0,
                     "deadband_c":  0.6
-                }
+                },
+    "mpc":  {
+                "horizon_hours":  2.0,
+                "energy_weight":  1.0,
+                "comfort_weight":  10.0,
+                "evidence":  "ASSUMED - uncalibrated defaults; validate weights before research use"
+            }
 }

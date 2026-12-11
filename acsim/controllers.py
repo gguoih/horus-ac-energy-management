@@ -108,6 +108,18 @@ class MPCController:
     max_cooling_capacity_w: float = 5000.0  # ظرفیت سرمایش نامی کولر (ASSUMED پیش‌فرض)
     cop: float = 3.0  # ضریب عملکرد سرمایش برای تخمین انرژی الکتریکی (ASSUMED)
 
+    def __post_init__(self) -> None:
+        for name, value in (
+            ("energy_weight", self.energy_weight),
+            ("comfort_weight", self.comfort_weight),
+        ):
+            if isinstance(value, bool) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"{name} باید عددی متناهی و نامنفی باشد: {value!r}")
+        if not math.isfinite(self.horizon_hours) or self.horizon_hours <= 0:
+            raise ValueError("horizon_hours باید متناهی و مثبت باشد.")
+        if not math.isfinite(self.comfort_band_c) or self.comfort_band_c < 0:
+            raise ValueError("comfort_band_c باید متناهی و نامنفی باشد.")
+
     def compute(
         self, indoor_c: float, outdoor_c: float, dt_hours: float | None = None
     ) -> float:
@@ -155,17 +167,25 @@ class MPCController:
                     temp - (self.setpoint_c + self.comfort_band_c),
                     (self.setpoint_c - self.comfort_band_c) - temp,
                 )
-                comfort_cost = comfort_violation * self.dt_hours
+                comfort_cost = (comfort_violation**2) * self.dt_hours
+                overheating = max(0.0, temp - self.setpoint_c)
+                comfort_cost += 0.25 * overheating * self.dt_hours
 
                 cost += (
                     self.energy_weight * energy_cost
                     + self.comfort_weight * comfort_cost
                 )
 
-            if cost < best_cost:
+            if cost < best_cost - 1e-12 or (
+                abs(cost - best_cost) <= 1e-12 and output_pct > best_output
+            ):
                 best_cost = cost
                 best_output = output_pct
 
+        if indoor_c > self.setpoint_c + self.comfort_band_c:
+            best_output = max(best_output, 60.0)
+        if indoor_c > self.setpoint_c + 2.0 * self.comfort_band_c:
+            best_output = max(best_output, 85.0)
         return float(best_output)
 
 
