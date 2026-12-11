@@ -9,6 +9,7 @@ from .carrier import CarrierAc64Adapter
 from .gree import GreeAdapter
 from .lg import LgAdapter
 from .midea import MideaAdapter
+from .samsung import SamsungAcAdapter
 
 _ADAPTERS = {
     "GREE": GreeAdapter(),
@@ -17,6 +18,7 @@ _ADAPTERS = {
     "LG": LgAdapter(),
     "LG2": LgAdapter(),
     "MIDEA": MideaAdapter(),
+    "SAMSUNG_AC": SamsungAcAdapter(),
 }
 
 __all__ = [
@@ -25,6 +27,7 @@ __all__ = [
     "IRFrame",
     "LgAdapter",
     "MideaAdapter",
+    "SamsungAcAdapter",
     "build_command_record",
     "get_adapter",
     "list_supported_protocols",

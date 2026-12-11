@@ -6,7 +6,7 @@
 
 ## نتیجه کلی
 
-- **۳۰۷ passed، ۰ failed** (با و بدون coverage تکرار شد)
+- **۳۱۹ passed، ۰ failed** (با و بدون coverage تکرار شد)
 - پوشش کد `acsim`: **۹۱٫۰۸٪** (آستانه CI برابر ۸۰٪)
 - `ruff check .`: ۰ خطا
 - `ruff format --check .`: ۹۶ فایل تمیز
@@ -28,6 +28,7 @@
 | tests/test_firmware_contract.py | 3 |
 | tests/test_ir_protocols.py | 16 |
 | tests/test_ir_lg.py | 11 |
+| tests/test_ir_samsung.py | 12 |
 | tests/test_lab_pdf.py | 2 |
 | tests/test_lab_state.py | 6 |
 | tests/test_live_report.py | 6 |
@@ -43,7 +44,7 @@
 | tests/test_uncertainty.py | 19 |
 | tests/test_visual3d.py | 8 |
 | tests/test_weather_csv.py | 20 |
-| **مجموع** | **307** |
+| **مجموع** | **319** |
 
 ## پوشش ماژول‌های جدید (این دستور اجرایی)
 

@@ -58,7 +58,7 @@ weather/kashan_tmyx_2011_2025/  # داده TMYx کاشان (۸۷۶۰ ردیف EP
 | PHASE 4 | کنترلرها (PID/MPC/Adaptive/Economizer) | IN PROGRESS (بخش پایه انجام شده) |
 | PHASE 5 | Digital Twin سه‌بعدی | PARTIAL (پیش‌نمایش ایستا + نمای وب؛ دوقلوی زنده نیاز سخت‌افزار) |
 | PHASE 6 | طراحی سخت‌افزار ESP32 + IR | PARTIAL (طراحی آماده؛ خرید برد مسدود) |
-| PHASE 7 | پایگاه داده سازگاری کولرها | DONE seed (۳۵ رکورد؛ سریالایزر Samsung/Hisense/TCL باقی، LG انجام شد) |
+| PHASE 7 | پایگاه داده سازگاری کولرها | DONE seed (۳۵ رکورد؛ سریالایزر Hisense/TCL باقی، LG/Samsung انجام شد) |
 | PHASE 8 | داشبورد و حافظه | PARTIAL (داشبورد + وب تعاملی؛ حافظه ابری مسدود) |
 | PHASE 9 | اعتبارسنجی | PARTIAL (پروتکل HIL آماده؛ اجرا نیاز سخت‌افزار) |
 | PHASE 10 | نمونه اولیه سخت‌افزار | NOT STARTED |

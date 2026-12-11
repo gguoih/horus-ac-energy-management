@@ -92,12 +92,14 @@ static bool transmitIR(const JsonObject &cmd) {
     expectedBytes = 6;
   } else if (strcmp(protocol, "LG") == 0 || strcmp(protocol, "LG2") == 0) {
     expectedBytes = 4;  // 28-bit LG state, little-endian
+  } else if (strcmp(protocol, "SAMSUNG_AC") == 0) {
+    expectedBytes = 14;  // two 7-byte sections
   }
   if (hexLen != expectedBytes * 2) {
     return false;
   }
 
-  uint8_t state[8] = {0};
+  uint8_t state[14] = {0};
   for (size_t i = 0; i < expectedBytes; i++) {
     const int hi = hexNibble(rawHex[2 * i]);
     const int lo = hexNibble(rawHex[2 * i + 1]);
@@ -124,6 +126,10 @@ static bool transmitIR(const JsonObject &cmd) {
     // LG frame is a 28-bit little-endian state value, not a buffer:
     // uint32_t lgRaw28 = state[0] | state[1] << 8 | state[2] << 16 | state[3] << 24;
     // irsend.sendLG(lgRaw28, 28, 0);
+    return false;  // pending library signature verification
+  }
+  if (strcmp(protocol, "SAMSUNG_AC") == 0) {
+    // irsend.sendSamsungAC(state, 14, 0);
     return false;  // pending library signature verification
   }
   return false;
