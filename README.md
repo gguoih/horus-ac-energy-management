@@ -16,10 +16,15 @@ Persian documentation: see `README_FA.md` and `docs/`.
 
 ## Live demo (free hosting)
 
-- **Static snapshot (GitHub Pages):** https://gguoih.github.io/horus-ac-energy-management/
-  EPW simulation results table and chart. Read-only; all values are
-  SIMULATED with ASSUMED parameters.
-- **Full interactive dashboard (Streamlit Community Cloud, free):** deploy
+- **Interactive browser lab (GitHub Pages, free, no server):**
+  https://gguoih.github.io/horus-ac-energy-management/
+  Fully client-side Persian RTL app: the whole 1R1C simulation (Legacy/PID/MPC,
+  NOAA solar, tariffs) runs in browser JavaScript with Plotly inlined — open it
+  on any device, change inputs, run instantly. Source template: `webapp/index.html`;
+  rebuild with `python scripts/build_pages.py <out>/index.html` and publish to the
+  `gh-pages` branch. All values are SIMULATED with ASSUMED parameters; the JS core
+  is a simplified version of the Python engine.
+- **Full Streamlit dashboard (Streamlit Community Cloud, optional):** deploy
   from this public repository: open https://share.streamlit.io, sign in with
   GitHub, choose **New app**, repository `gguoih/horus-ac-energy-management`,
   branch `main`, main file `app.py` (Python 3.13 via `.python-version`), then
@@ -57,6 +62,7 @@ Coverage gate: acsim ≥ 80% (`pyproject.toml` → `[tool.coverage.report]`).
 | `acsim/esp32_link.py` | host ↔ ESP32 node JSON contract |
 | `acsim/weather/` | EPW parser (Kashan TMYx) + CSV weather loader |
 | `app.py` | Streamlit dashboard (registry, import, simulation, reports) |
+| `webapp/index.html` | browser-only interactive lab template (built to `gh-pages` by `scripts/build_pages.py`) |
 | `firmware/esp32_ac_node/` | reference ESP32 firmware (not yet hardware-tested) |
 | `compatibility/` | sourced device/IR databases (32 devices, 17 brands) |
 | `docs/` | audits, architecture, safety, master directive |

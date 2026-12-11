@@ -11,13 +11,12 @@
   ],
   "errors": [],
   "blockers": [
-    "ESP32 toolchain and physical board unavailable (firmware is reference-only)",
-    "Streamlit Cloud deploy needs one-time user browser login/click"
+    "ESP32 toolchain and physical board unavailable (firmware is reference-only)"
   ],
   "deployments": {
-    "github_pages": "https://gguoih.github.io/horus-ac-energy-management/",
+    "github_pages": "https://gguoih.github.io/horus-ac-energy-management/ (interactive client-side JS lab, Plotly inlined; built by scripts/build_pages.py from webapp/index.html)",
     "streamlit_cloud": "ready: public repo + app.py + requirements + .python-version 3.13; awaiting user deploy click",
     "local_quick_tunnel": "ephemeral trycloudflare URL (machine-local origin)"
   },
-  "last_update": "2026-12-11T03:53:35Z"
+  "last_update": "2026-12-11T04:36:53Z"
 }
