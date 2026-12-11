@@ -23,7 +23,7 @@
 | داشبورد | Streamlit + تست `AppTest` | رفع G-01 در مرحله ۲ |
 | آسایش حرارتی | اوراکل **pythermalcomfort** (MIT؛ ISO 7730 / ASHRAE 55) | رفع G-10 |
 | آمار کالیبراسیون | **ASHRAE Guideline 14** (ساعتی: NMBE ±۱۰٪، CVRMSE ≤‏۳۰٪؛ ماهانه: ±۵٪، ≤‏۱۵٪) | رفع G-09 |
-| فریم‌ور | IRremoteESP8266 (Apache-2.0) یا ESPHome — تصمیم D4 | رفع G-14/G-15 |
+| فریم‌ور | IRremoteESP8266 (LGPL-2.1) یا ESPHome — تصمیم D4 | رفع G-14/G-15 |
 | توان‌سنجی | PZEM-004T (UART) یا چیپ BL0939/BL0906 — تصمیم D5 | رفع G-16 |
 | نمایش انرژی خانه | Home Assistant Energy (اختیاری، MQTT) | الگوی ESPHome/Tasmota |
 
@@ -96,7 +96,7 @@
 | EnergyPlus / OpenStudio | BSD-style (متن‌باز) | اوراکل اختیاری بنچمارک و روش کالیبراسیون سری‌زمانی (NREL) |
 | ASHRAE Guideline 14 | استاندارد (خریدنی) — معیارها منتشرشده در مقالات | آستانه قبولی NMBE/CVRMSE |
 | pythermalcomfort | MIT | اوراکل PMV/PPD/SET |
-| IRremoteESP8266 | Apache-2.0 | مبنای فریم‌های IR و senderهای فریم‌ور |
+| IRremoteESP8266 | LGPL-2.1 | مبنای فریم‌های IR و senderهای فریم‌ور |
 | ESPHome | MIT/GPL | گزینه فریم‌ور آماده (GREE/Midea climate_ir) |
 | Tasmota | GPL-3.0 | الگوی MQTT و پایش انرژی (مرجع، نه ادغام کد) |
 | Home Assistant | Apache-2.0 | داشبورد انرژی و یکپارچه‌سازی خانه هوشمند |

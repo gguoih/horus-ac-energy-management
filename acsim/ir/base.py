@@ -1,7 +1,7 @@
 """چارچوب آداپتورهای IR — IR adapter framework.
 
 سریالیزاسیون فرمان‌ها به فریم‌های پروتکل‌های واقعی IR بر اساس مشخصات
-کتابخانه متن‌باز IRremoteESP8266 (تحت مجوز Apache-2.0):
+کتابخانه متن‌باز IRremoteESP8266 (تحت مجوز LGPL-2.1):
 
 - GREE: ir_Gree.h/cpp — checksum از نوع Kelvinator block checksum
 - CARRIER_AC64: ir_Carrier.h/cpp — checksum جمع نیم‌بایت‌های بالایی

@@ -66,13 +66,37 @@
 | `backup_phase0_20261207_1345/` | بکاپ فاز ۰ قبلی | بررسی و آرشیو |
 | `tests_backup/` | بکاپ تست‌ها | بررسی و آرشیو |
 
-## ۶. وابستگی‌های Python (requirements.txt)
+## ۶. وابستگی‌های Python (requirements.txt در baseline؛ از فاز ۱: uv.lock + pyproject.toml تنها منبع)
 
-numpy>=2.0, scipy>=1.18, pandas>=1.5, matplotlib>=3.8, plotly>=5.0, pydantic>=2.0, PyYAML>=6.0, openpyxl>=3.0
+numpy>=2.0, scipy>=1.18, pandas>=2,<4, matplotlib>=3.8, plotly>=5.0, pydantic>=2.0, PyYAML>=6.0, openpyxl>=3.0, streamlit>=1.50,<2 (هسته)؛ PsychroLib و CoolProp فقط در extra پژوهشی (requirements-optional.txt)
 
-## ۷. پکیج‌های نصب‌شده در venv (مهم‌ترین‌ها)
+## ۷. پکیج‌های نصب‌شده در venv (راستی‌آزمایی ۲۰۲۶-۱۲-۱۱)
 
-numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, plotly 7.2.0, pydantic 2.14.4, PsychroLib 2.5.0, CoolProp 8.1.0, streamlit 1.68.0, pytest 9.2.0, ruff 0.17.6, hypothesis 6.170.32
+numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, plotly 7.2.0, pydantic 2.14.4, PyYAML 6.0.4, openpyxl 3.1.5, PsychroLib 2.5.0, CoolProp 8.1.0, streamlit 1.68.0, pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6, hypothesis 6.170.32
+
+## ۹. رجیستری مراجع معتبر (فاز ۰ حرفه‌ای‌سازی؛ دسترسی ۲۰۲۶-۱۲-۱۱)
+
+| مرجع | نسخه/وضعیت | لایسنس (راستی‌آزمایی‌شده) | کاربرد | نوع استفاده |
+|------|-------------|---------------------------|--------|-------------|
+| IRremoteESP8266 | v2.9.0 (2026-01-02) شامل KELON168 | **LGPL-2.1** (متن LICENSE.txt مخزن، api.github.com) | پروتکل‌های GREE/Carrier/Midea/LG/Samsung/TCL112AC؛ ارزیابی KELON168؛ فریم‌ور PlatformIO | فقط واقعیت پروتکل/لینک کتابخانه؛ بدون کپی کد؛ تعهد LGPL (امکان لینک مجدد) در فاز ۸ مستند شود |
+| EnergyPlus | 26.2.0 (Sep 2026) | BSD-like سفارشی ۳بندی + بند نام (متن LICENSE.txt مخزن NREL) | مرجع عددی مدل اتاق (IDF تک‌ناحیه) | فقط هارنس توسعه‌ای فاز ۳؛ هرگز runtime |
+| pvlib-python | 0.16.1 (Sep 2026) | BSD-3-Clause (متن LICENSE مخزن) | مرجع SPA خورشیدی و read_epw برای تست تلرانس | extra پژوهشی/تستی (فاز ۳)؛ runtime سبک |
+| pythermalcomfort | جاری PyPI | MIT (متادیتای PyPI؛ در فاز ۰ بازراستی‌آزمایی نشد) | PMV/PPD بر ASHRAE 55-2023 | optional با fallback (فاز ۳) |
+| PsychroLib | 2.5.0 نصب‌شده | MIT (متادیتای PyPI؛ در فاز ۰ بازراستی‌آزمایی نشد) | روان‌سنجی اختیاری | موجود؛ رفتار بدون آن تست می‌شود (فاز ۲) |
+| CoolProp | 8.1.0 نصب‌شده | MIT | خواص مبرد پشت flag | پژوهش (فاز ۴) |
+| ASHRAE Guideline 14 | 2014/2023 | استاندارد تجاری | آستانه کالیبراسیون ساعتی/ماهانه با n−p | منبع ثانویه تا تهیه متن رسمی |
+| ASHRAE 55 / ISO 7730 | 55-2023 | استاندارد تجاری | PMV/PPD | از طریق pythermalcomfort |
+| ISO 6946 | جاری | استاندارد تجاری | مشتق‌سازی U از لایه‌ها | فرمول با برچسب REFERENCE_DATA (فاز ۴) |
+| BOPTEST / Modelica Buildings | 0.7.x (2025) | منابع باز (تفکیکی در فاز ۵ بررسی شود) | تعریف KPI بنچمارک کنترلر | اقتباس KPI/سناریو |
+| Sinergym | مقاله 2024 | MIT | مرجع معماری محیط تست | مطالعه؛ ادغام فقط در صورت نیاز |
+| ToniA arduino-heatpumpir | master | GPLv2 | فقط واقعیت پروتکل HISENSE_AUD | انجام‌شده؛ بدون کپی کد |
+| ESPHome | جاری | MIT | مرجع معماری IR Climate | فقط مطالعه (فاز ۸) |
+| OneBuilding TMYx | جاری | رایگان با انتساب | EPW شهرهای ایران | داده HISTORICAL_WEATHER (فاز ۶) |
+| توانیر/وزارت نیرو | آخرین ابلاغیه | دولتی | تنها منبع مجاز تعرفه REFERENCE_DATA | در صورت عدم یافتن: TOU فقط USER_PROVIDED (فاز ۶) |
+| Ruff / uv / pre-commit / pyright | جاری ۲۰۲۶ | MIT/Apache-2 | کیفیت کد و lockfile | فاز ۱ |
+| PlatformIO + espressif32 | جاری | MIT/Apache-2 | بیلد فریم‌ور در CI | فاز ۸ |
+
+قاعده: هیچ کدی از GPL/LGPL کپی نمی‌شود؛ فقط واقعیت پروتکل/فرمول با ارجاع. هر مرجع جدید با URL+نسخه+لایسنس+تاریخ دسترسی در همین بخش ثبت شود.
 
 ## ۸.메таدیتا فایل EPW
 

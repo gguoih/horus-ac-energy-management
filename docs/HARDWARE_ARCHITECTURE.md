@@ -30,7 +30,7 @@ Placement rules: sensor height 1.2–1.8 m, shaded from sun and curtains,
 ## 3. Actuation channel
 
 - IR LED driven from a GPIO via transistor stage, 38 kHz carrier.
-- Protocol senders come from IRremoteESP8266 (Apache-2.0); frame bytes are
+- Protocol senders come from IRremoteESP8266 (LGPL-2.1); frame bytes are
   produced and verified host-side by `acsim/ir` (GREE, CARRIER_AC, MIDEA)
   and sent to the node as hex (see `docs/ESP32_PROTOCOL.md`).
 - The node transmits only; it cannot confirm the AC received a command.

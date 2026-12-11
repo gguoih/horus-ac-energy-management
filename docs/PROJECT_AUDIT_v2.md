@@ -54,7 +54,7 @@
 
 | کد | شکاف | مرجع حرفه‌ای | اقدام |
 |---|---|---|---|
-| G-14 | فریم‌ور ESP32 کامپایل‌نشده؛ فراخوانی‌های `sendGree/sendCarrierAc64/sendMidea` stub با علامت VERIFY | IRremoteESP8266 (Apache-2.0) — همان مبنای آداپتورهای پایتون | کامپایل با نسخه قفل‌شده کتابخانه (مرحله ۴) |
+| G-14 | فریم‌ور ESP32 کامپایل‌نشده؛ فراخوانی‌های `sendGree/sendCarrierAc64/sendMidea` stub با علامت VERIFY | IRremoteESP8266 (LGPL-2.1) — همان مبنای آداپتورهای پایتون | کامپایل با نسخه قفل‌شده کتابخانه (مرحله ۴) |
 | G-15 | تصمیم نگرفته‌ایم: فریم‌ور سفارشی خودمان یا **ESPHome**؟ ESPHome پلتفرم IR Climate برای GREE و MIDEA دارد (با receiver برای ردیابی حالت) ولی Carrier در فهرستش نیست | ESPHome IR Remote Climate؛ Tasmota (مبتنی بر IRremoteESP8266) | دروازه تصمیم D4 (مرحله ۴) |
 | G-16 | توان‌سنجی واقعی (PZEM-004T یا چیپ‌های BL09xx) در کد و سخت‌افزار ندارد؛ `pymodbus` در optional بلااستفاده است | ESPHome/Tasmota + PZEM-004T؛ داشبورد انرژی Home Assistant | پایلوت اندازه‌گیری (مرحله ۵) |
 | G-17 | هیچ داده REAL_MEASURED در پروژه نیست؛ همه نتایج SIMULATED/ASSUMED | IPMVP برای سنجش صرفه‌جویی اندازه‌گیری‌شده | A/B حداقل دو هفته با توان‌سنج (مرحله ۵) |

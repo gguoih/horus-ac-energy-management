@@ -17,7 +17,7 @@
 | EnergyPlus | موتور شبیه‌سازی حرارتی bâtiments، بار حرارتی، HVAC | مرجع برای اعتبارسنجی عددی مدل حرارتی اتاق (۱R1C) | BSD-like | از لایه numbering و واحدها الهام بگیرید؛ کد اصلی را کپی نکنید |
 | OpenModelica / Modelica Buildings Library | مدل‌های HVAC قطعه‌محور (کمپرسور، مبادل حرارتی، valve) | Comparing عددی با مدل‌های 집중‌شده AC-ECO | EPL | مرجعでتأیید поведنتکمیلی؛ استفاده غیرمستقیم |
 | CoolProp | characteristicهای ترموفیزیکی روند مبرد (R32, R410A, R22) | محاسبه vraie enthalpy, density, COP در مدل کولر | MIT | استفاده مستقیم در فاز ۳ (در venv نصب است) |
-| IRremoteESP8266 | پروتکل‌های IR کولر (Gree, Midea, Carrier, LG, Samsung) | مرجع برای decoder/encoder آداپتورهای IR | MIT | مرجع برای ساختار پیام IR و فرکンス ناوبر؛ کپی کد با حفظ لایسنس |
+| IRremoteESP8266 | پروتکل‌های IR کولر (Gree, Midea, Carrier, LG, Samsung) | مرجع برای decoder/encoder آداپتورهای IR | LGPL-2.1 | مرجع برای ساختار پیام IR و فرکンス ناوبر؛ کپی کد با حفظ لایسنس |
 | ESPHome IR Climate | اندماج IR در ESP32/ESP8266 با Home Assistant | مرجع برای معماری hardware کنت롤ر IR | MIT | مرجع برای逐一‌سازی فرمان‌های IR در فاز ۶ |
 | IRremoteIDF | پشتیبانی IR در ESP-IDF | مرجع برای پیاده‌سازی سطح پایین ESP32 | MIT | مرجع برای روند capture/decode در فاز ۸ |
 | SmartIR | پایگاه داده کدهای IR کولرهای家庭ی | مرجع برای پایگاه داده سازگاری کولرها | MIT | مرجع برای compatibility_database در فاز ۷ |
@@ -72,7 +72,7 @@
 |-----|-----------|--------|------------------|
 | فاز ۳ | CoolProp | characteristicهای روند مبرد | MIT (مستقیم) |
 | فاز ۷ | BOPTEST / Sinergym | معیار controllo | MIT (مرجع عددی) |
-| فاز ۸ | IRremoteESP8266 | پروتکل IR و estructura پیام | MIT (مرجع کد) |
+| فاز ۸ | IRremoteESP8266 | پروتکل IR و estructura پیام | LGPL-2.1 (مرجع کد) |
 | فاز ۸ | ESPHome IR Climate | انtegration hardware IR | MIT (مرجع معماری) |
 | فاز ۹ | Sinergym | محیط simulate یکپارچه | MIT (مرجع محیط) |
 
