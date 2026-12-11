@@ -52,15 +52,15 @@ weather/kashan_tmyx_2011_2025/  # داده TMYx کاشان (۸۷۶۰ ردیف EP
 | فاز | توضیحات | وضعیت |
 |-----|----------|-------|
 | PHASE 0 | ممیزی و تثبیت پروژه | PASSED |
-| PHASE 1 | تحقیق بازار کولرهای ایران | NOT STARTED |
-| PHASE 2 | معماری محصول (Universal Core + Adapters) | NOT STARTED |
-| PHASE 3 | موتور فیزیکی (حرارت/رطوبت/بار/کولر) | IN PROGRESS (بخش اولیه انجام شده) |
+| PHASE 1 | تحقیق بازار کولرهای ایران | DONE (`docs/MARKET_RESEARCH_IRAN.md`, 2026-12-11) |
+| PHASE 2 | معماری محصول (Universal Core + Adapters) | DONE (`docs/PRODUCT_ARCHITECTURE.md`, 2026-12-11) |
+| PHASE 3 | موتور فیزیکی (حرارت/رطوبت/بار/کولر) | IN PROGRESS (هسته کامل؛ کالیبراسیون REAL_MEASURED مسدود) |
 | PHASE 4 | کنترلرها (PID/MPC/Adaptive/Economizer) | IN PROGRESS (بخش پایه انجام شده) |
-| PHASE 5 | Digital Twin سه‌بعدی | NOT STARTED |
-| PHASE 6 | طراحی سخت‌افزار ESP32 + IR | NOT STARTED |
-| PHASE 7 | پایگاه داده سازگاری کولرها | NOT STARTED |
-| PHASE 8 | داشبورد و حافظه | NOT STARTED |
-| PHASE 9 | اعتبارسنجی | NOT STARTED |
+| PHASE 5 | Digital Twin سه‌بعدی | PARTIAL (پیش‌نمایش ایستا + نمای وب؛ دوقلوی زنده نیاز سخت‌افزار) |
+| PHASE 6 | طراحی سخت‌افزار ESP32 + IR | PARTIAL (طراحی آماده؛ خرید برد مسدود) |
+| PHASE 7 | پایگاه داده سازگاری کولرها | DONE seed (۳۵ رکورد؛ سریالایزر LG/Samsung/Hisense/TCL باقی) |
+| PHASE 8 | داشبورد و حافظه | PARTIAL (داشبورد + وب تعاملی؛ حافظه ابری مسدود) |
+| PHASE 9 | اعتبارسنجی | PARTIAL (پروتکل HIL آماده؛ اجرا نیاز سخت‌افزار) |
 | PHASE 10 | نمونه اولیه سخت‌افزار | NOT STARTED |
 | PHASE 11 | آزمایش واقعی (A/B) | NOT STARTED |
 | PHASE 12 | محصول نهایی | NOT STARTED |

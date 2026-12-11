@@ -5,18 +5,18 @@
   "active_data_source": "HISTORICAL_WEATHER (Kashan EPW TMYx)",
   "model_confidence": "ASSUMED (uncalibrated)",
   "warnings": [
-    "Disk C nearly full; no installations or large downloads",
     "MPC/PID parameters remain ASSUMED until calibration with measured data",
     "Repo is now public (needed for free Streamlit Cloud hosting)"
   ],
   "errors": [],
   "blockers": [
-    "ESP32 toolchain and physical board unavailable (firmware is reference-only)"
+    "ESP32 toolchain and physical board unavailable (firmware is reference-only)",
+    "Product Phases 10-12 blocked on hardware purchase and real A/B measurement"
   ],
   "deployments": {
     "github_pages": "https://gguoih.github.io/horus-ac-energy-management/ (interactive client-side JS lab, Plotly inlined; built by scripts/build_pages.py from webapp/index.html)",
     "streamlit_cloud": "ready: public repo + app.py + requirements + .python-version 3.13; awaiting user deploy click",
     "local_quick_tunnel": "ephemeral trycloudflare URL (machine-local origin)"
   },
-  "last_update": "2026-12-11T04:36:53Z"
+  "last_update": "2026-12-11T11:47:51Z"
 }
