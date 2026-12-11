@@ -87,8 +87,12 @@ static bool transmitIR(const JsonObject &cmd) {
 
   const char *rawHex = cmd["raw_hex"] | "";
   const size_t hexLen = strlen(rawHex);
-  const size_t expectedBytes =
-      (strcmp(protocol, "MIDEA") == 0) ? 6 : 8;
+  size_t expectedBytes = 8;
+  if (strcmp(protocol, "MIDEA") == 0) {
+    expectedBytes = 6;
+  } else if (strcmp(protocol, "LG") == 0 || strcmp(protocol, "LG2") == 0) {
+    expectedBytes = 4;  // 28-bit LG state, little-endian
+  }
   if (hexLen != expectedBytes * 2) {
     return false;
   }
@@ -115,6 +119,12 @@ static bool transmitIR(const JsonObject &cmd) {
   if (strcmp(protocol, "MIDEA") == 0) {
     // irsend.sendMidea(state, 6, 0);
     return false;
+  }
+  if (strcmp(protocol, "LG") == 0 || strcmp(protocol, "LG2") == 0) {
+    // LG frame is a 28-bit little-endian state value, not a buffer:
+    // uint32_t lgRaw28 = state[0] | state[1] << 8 | state[2] << 16 | state[3] << 24;
+    // irsend.sendLG(lgRaw28, 28, 0);
+    return false;  // pending library signature verification
   }
   return false;
 }

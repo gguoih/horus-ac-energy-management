@@ -6,6 +6,7 @@
 - GREE: ir_Gree.h/cpp — checksum از نوع Kelvinator block checksum
 - CARRIER_AC64: ir_Carrier.h/cpp — checksum جمع نیم‌بایت‌های بالایی
 - MIDEA: ir_Midea.h/cpp — checksum با بیت‌های معکوس
+- LG: ir_LG.h/cpp — فریم ۲۸ بیتی، checksum جمع نیم‌بایت‌های بیت‌های ۴–۱۹
 
 ⚠️ سریالیزاسیون به‌تنهایی ارسال IR نیست. ارسال واقعی نیازمند سخت‌افزار
 فرستنده IR (ESP32) است و اجرای فیزیکی فرمان فقط با اندازه‌گیری مستقل

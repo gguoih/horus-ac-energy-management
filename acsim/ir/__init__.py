@@ -7,12 +7,15 @@ from ..core import AcCommand
 from .base import IRFrame, build_command_record
 from .carrier import CarrierAc64Adapter
 from .gree import GreeAdapter
+from .lg import LgAdapter
 from .midea import MideaAdapter
 
 _ADAPTERS = {
     "GREE": GreeAdapter(),
     "CARRIER_AC": CarrierAc64Adapter(),
     "CARRIER_AC64": CarrierAc64Adapter(),
+    "LG": LgAdapter(),
+    "LG2": LgAdapter(),
     "MIDEA": MideaAdapter(),
 }
 
@@ -20,6 +23,7 @@ __all__ = [
     "CarrierAc64Adapter",
     "GreeAdapter",
     "IRFrame",
+    "LgAdapter",
     "MideaAdapter",
     "build_command_record",
     "get_adapter",
