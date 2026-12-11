@@ -89,4 +89,4 @@ def test_author_header_and_night_theme_toggle() -> None:
             break
     at.run()
     assert len(at.exception) == 0
-    assert any("#0B1220" in m.value for m in at.markdown)
+    assert any("#1E1B4B" in m.value for m in at.markdown)

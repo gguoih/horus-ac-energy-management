@@ -79,27 +79,27 @@ st.set_page_config(
 )
 
 _THEME_DAY = {
-    "bg": "#F5EFE0",
-    "secondary": "#EAE0C8",
-    "card": "#FAF1DC",
-    "text": "#1F2430",
-    "muted": "#4A5568",
+    "bg": "#F2DFBA",
+    "secondary": "#E7CF9F",
+    "card": "#FAEECB",
+    "text": "#17233B",
+    "muted": "#43506B",
     "accent": "#0F766E",
-    "accent2": "#B45309",
-    "border": "#C9B98A",
-    "input_bg": "#FEF9E7",
+    "accent2": "#9A3412",
+    "border": "#C8A96A",
+    "input_bg": "#FBF3DC",
 }
 
 _THEME_NIGHT = {
-    "bg": "#0B1220",
-    "secondary": "#111A2E",
-    "card": "#16233C",
-    "text": "#F2EAD8",
-    "muted": "#B8C4D6",
+    "bg": "#1E1B4B",
+    "secondary": "#27235E",
+    "card": "#2D2A66",
+    "text": "#F7EDD8",
+    "muted": "#C7CBF5",
     "accent": "#7DD3C0",
     "accent2": "#FBBF24",
-    "border": "#33415C",
-    "input_bg": "#0F1B30",
+    "border": "#4C46A3",
+    "input_bg": "#25215A",
 }
 
 st.session_state.setdefault("theme_mode", "☀️ روز")
