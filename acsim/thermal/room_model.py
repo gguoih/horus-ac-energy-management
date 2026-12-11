@@ -28,8 +28,8 @@ class RoomParameters:
     """پارامترهای حرارتی اتاق — تمام مقادیر که از محاسبه real-world استخراج نشده‌اند،
     با برچسب ASSUMED مشخص شده‌اند."""
 
-    # ضریب انتقال حرارت کلی 투수-فضا (W/K)
-    # ASSUMED: استخراج نشده از ابعاد و مصالحات벽/سقف/پنجره
+    # ضریب انتقال حرارت کلی فضا-به-بیرون (W/K)
+    # ASSUMED: استخراج نشده از ابعاد و مصالحات دیوار/سقف/پنجره
     ua_w_per_k: float = 180.0
 
     # ظرفیت حرارتی مؤثر اتاق (Wh/K)
@@ -52,11 +52,11 @@ class RoomParameters:
     window_shading_coeff: float = 0.7
 
     # نرخ نفوذ هوا (air changes per hour)
-    # ASSUMED: برای ساختمان بدون عایقмость خاص
+    # ASSUMED: برای ساختمان بدون عایق‌بندی خاص
     infiltration_ach: float = 0.5
 
-    # بار둥ی personnes (W per person)
-    # ASSUMED: مقدارщено است
+    # بار داخلی افراد (W per person)
+    # ASSUMED: مقدار فرضی
     internal_gain_per_person_w: float = 100.0
 
     # تعداد اشغال در Stunden occupied
@@ -248,7 +248,7 @@ class EnhancedRoom:
         return infiltration_load_w
 
     def _compute_internal_gain(self, occupied: bool) -> float:
-        """بار둥ی داخلی (افراد + تجهیزات)"""
+        """بار داخلی (افراد + تجهیزات)"""
         n_people = (
             self.params.occupants_occupied
             if occupied
@@ -279,7 +279,7 @@ class EnhancedRoom:
             cooling_w: ظرفیت سرمایشی محسوس کولر (W) — مثبت حذف حرارت می‌کند
             dt_hours: طول گام زمانی (ساعت)
             occupied: آیا اتاق اشغال شده است؟
-            latent_cooling_fraction: قسمت بار немایی که توسط کولر حذف می‌شود (۰.۰-۱.۰)
+            latent_cooling_fraction: سهم بار نهان که توسط کولر حذف می‌شود (۰.۰-۱.۰)
 
         Returns:
             ThermalStepResult با تمام متغیرهای حالت و بار
@@ -287,18 +287,18 @@ class EnhancedRoom:
         if self.params.thermal_capacity_wh_per_k <= 0 or dt_hours <= 0:
             raise ValueError("Thermal capacity and time step must be positive.")
 
-        # ۱. بار月起 ازWall/سقف ( conduction through envelope )
+        # ۱. بار هدایتی از دیوار/سقف (conduction through envelope)
         envelope_load_w = self.params.ua_w_per_k * (
             weather.outdoor_dry_bulb_c - self.state.indoor_dry_bulb_c
         )
 
-        # ۲. Bar Chronicleft (solar)
+        # ۲. بار خورشیدی (solar)
         solar_gain_w = self._compute_solar_gain(weather, 0.0)
 
-        # ۳. Bar influence (infiltration)
+        # ۳. بار نفوذ هوا (infiltration)
         infiltration_load_w = self._compute_infiltration_load(weather, dt_hours)
 
-        # ۴. بار둥ی داخلی
+        # ۴. بار داخلی
         if internal_gain_override_w is not None:
             internal_gain_w = internal_gain_override_w
         else:
@@ -347,8 +347,8 @@ class EnhancedRoom:
         else:
             latent_load_w = internal_gain_w * 0.2
 
-        # ۷. warm 냉房ی فعال کولر
-        # cooling_w capacity — sections into sensible and latent
+        # ۷. اثر سرمایش فعال کولر
+        # ظرفیت سرمایش به دو بخش محسوس و نهان تقسیم می‌شود
         cooling_sensible_w = cooling_w * (1.0 - latent_cooling_fraction)
         cooling_latent_w = cooling_w * latent_cooling_fraction
 

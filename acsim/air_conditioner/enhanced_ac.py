@@ -1,5 +1,5 @@
 """
-مدل‌های پیشرفته کولر 은conder — Enhanced AC models
+مدل‌های پیشرفته کولر — Enhanced AC models
 
 امکانات:
 - نقشه کارایی (performance map) بر اساس دما خارج و بار جزئی
@@ -18,15 +18,15 @@ from dataclasses import dataclass, field
 class ACOperatingPoint:
     """نقطه کارکرد کولر در یک گام زمانی"""
 
-    total_capacity_w: float  # ظرفیت कुल خنک‌سازی (W)
+    total_capacity_w: float  # ظرفیت کل خنک‌سازی (W)
     sensible_capacity_w: float  # ظرفیت محسوس (W)
     latent_capacity_w: float  # ظرفیت نهان (W)
     input_power_w: float  # قدرت ورودی (W)
     cop: float  # ضریب عملکرد (COP = capacity / power)
     shr: float  # نسبت حرارت محسوس (Sensible Heat Ratio)
     part_load_ratio: float  # نسبت بار جزئی (۰.۰-۱.۰)
-    compressor_on: bool  # آیا کمپRESOR فعال است
-    cycling_loss_w: float = 0.0  # mất되 الطاقة در cyclнг (برای دورثابت)
+    compressor_on: bool  # آیا کمپرسور فعال است
+    cycling_loss_w: float = 0.0  # اتلاف سیکل‌زنی (برای دورثابت)
     fan_power_w: float = 0.0  # توان فن داخلی هنگام کارکرد (W؛ ۰ = مدل‌نشده)
 
 
@@ -34,7 +34,7 @@ class ACOperatingPoint:
 class ACPerformanceMap:
     """
     نقشه کارایی کولر — تمام مقادیر ASSUMED هستند و باید
-    از دیتا شیت واقعی کولر تست득 شوند.
+    از دیتاشیت واقعی کولر استخراج شوند.
     """
 
     # ظرفیت خنک‌سازی rated در شرایط استاندارد (W)
@@ -123,7 +123,7 @@ def compute_shr(
     """
     محاسبه نسبت حرارت محسوس (SHR) بر اساس رطوبت داخلی.
 
-    ⚠️ ASSUMED: رابط线ي سادده، باید از داده‌های واقعی کولرderive شود.
+    ⚠️ ASSUMED: رابطه خطی ساده؛ باید از داده‌های واقعی کولر استخراج شود.
     """
     rh_deviation = (indoor_rh_pct - 50.0) / 100.0  # deviations from 50% RH
     shr = base_shr - shr_rh_sensitivity * rh_deviation * 10.0
@@ -309,9 +309,9 @@ class EnhancedFixedSpeedAC:
 
 class EnhancedInverterAC:
     """
-    مدل پیشرفته کولر انورتانر با명تن بار جزئی.
+    مدل پیشرفته کولر اینورتر با منحنی بار جزئی.
 
-    انورتانر می‌تواند سرعت کمپRESOR را تغییر دهد و در بارهای جزئی
+    اینورتر می‌تواند سرعت کمپرسور را تغییر دهد و در بارهای جزئی
     کارایی بهتری دارد. منحنی COP vs PLR را مدل می‌کند.
     """
 

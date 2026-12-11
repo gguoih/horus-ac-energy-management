@@ -3,10 +3,10 @@
 
 امکانات:
 - PID کنترلر (تناسب-متکامل-تفاضلی)
-- MPC ساده (مدل پیش‌بینی контрол)
-- تنظیم تطبیقی نقطه quedado بر اساس دما خارج (outdoor reset)
-- حالت آزاد cooled (economizer / free cooling)
-- سازگاری با وostrid قدیمی
+- MPC ساده (کنترل پیش‌بینی مدل)
+- تنظیم تطبیقی نقطه تنظیم بر اساس دما خارج (outdoor reset)
+- حالت خنک‌سازی آزاد (economizer / free cooling)
+- سازگاری با واسط قدیمی
 """
 
 import math
@@ -140,7 +140,7 @@ class MPCController:
         if not math.isfinite(outdoor_c):
             outdoor_c = indoor_c
 
-        # تعداد گام‌های предсказа بر اساس افق زمانی — حداقل ۴ گام برای دقت
+        # تعداد گام‌های پیش‌بینی بر اساس افق زمانی — حداقل ۴ گام برای دقت
         horizon_steps = max(4, round(self.horizon_hours / self.dt_hours))
 
         best_output = 0.0
@@ -241,7 +241,7 @@ class EconomizerController:
         if not self.enable_economizer:
             return 0.0
 
-        # اگر رطوبت内丑ت بالایی باشد، آزاد cooled غیرفعال است
+        # اگر رطوبت داخلی بالایی باشد، خنک‌سازی آزاد غیرفعال است
         if indoor_rh_pct > 70.0:
             return 0.0
 
@@ -291,13 +291,13 @@ def pid_control(
     prev_error: float = 0.0,
 ) -> tuple[float, float, float]:
     """
-    jednoduchý PID výpočet bez zachování stavu (pro zpětnou kompatibilitu).
+    محاسبه ساده PID بدون نگهداری وضعیت (برای سازگاری عقب‌رو).
 
     Returns: (output_pct, new_integral, new_error)
     """
     error = (
         indoor_c - setpoint_c
-    )  # مثبت وقتی دما بالاتر از نقطه вышел است (نیاز به خنک‌سازی)
+    )  # مثبت وقتی دما بالاتر از نقطه تنظیم است (نیاز به خنک‌سازی)
     integral = prev_integral + error * dt_hours
     derivative = (error - prev_error) / dt_hours if dt_hours > 0 else 0.0
     output = kp * error + ki * integral + kd * derivative
