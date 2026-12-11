@@ -79,27 +79,27 @@ st.set_page_config(
 )
 
 _THEME_DAY = {
-    "bg": "#F7F1DF",
-    "secondary": "#EFE5CB",
-    "card": "#FBF6E9",
-    "text": "#2E3324",
-    "muted": "#6B705C",
-    "accent": "#5B7553",
-    "accent2": "#B98A2F",
-    "border": "#D8CFAF",
-    "input_bg": "#FCF8EE",
+    "bg": "#F5EFE0",
+    "secondary": "#EAE0C8",
+    "card": "#FAF1DC",
+    "text": "#1F2430",
+    "muted": "#4A5568",
+    "accent": "#0F766E",
+    "accent2": "#B45309",
+    "border": "#C9B98A",
+    "input_bg": "#FEF9E7",
 }
 
 _THEME_NIGHT = {
-    "bg": "#141A26",
-    "secondary": "#1C2534",
-    "card": "#232F42",
-    "text": "#EFE7D3",
-    "muted": "#A9B4A8",
-    "accent": "#9DBE8C",
-    "accent2": "#E3B959",
-    "border": "#3A4A63",
-    "input_bg": "#1E2938",
+    "bg": "#0B1220",
+    "secondary": "#111A2E",
+    "card": "#16233C",
+    "text": "#F2EAD8",
+    "muted": "#B8C4D6",
+    "accent": "#7DD3C0",
+    "accent2": "#FBBF24",
+    "border": "#33415C",
+    "input_bg": "#0F1B30",
 }
 
 st.session_state.setdefault("theme_mode", "☀️ روز")
@@ -144,9 +144,9 @@ st.markdown(
         font-weight: 600;
     }}
     .stButton > button[kind="primary"] {{
-        background: {_palette["accent"]};
+        background: {_palette["accent2"]};
         color: {_palette["bg"]};
-        border: 1px solid {_palette["accent"]};
+        border: 1px solid {_palette["accent2"]};
     }}
     .stDownloadButton > button {{
         background: {_palette["secondary"]};
@@ -167,6 +167,22 @@ st.markdown(
     }}
     .horus-banner-title {{ font-size: 1.55rem; font-weight: 800; }}
     .horus-banner-sub {{ font-size: 0.92rem; opacity: 0.92; }}
+    .stApp {{ font-size: 1.28rem; line-height: 1.65; }}
+    [data-testid="stSidebar"] {{ font-size: 1.22rem; }}
+    h1 {{ font-size: 2.15rem; }}
+    h2 {{ font-size: 1.75rem; }}
+    h3 {{ font-size: 1.4rem; }}
+    p, li, label {{ font-size: 1.18rem; }}
+    input, textarea, select {{ font-size: 1.15rem !important; }}
+    .stButton > button, .stDownloadButton > button {{
+        font-size: 1.15rem;
+        padding: 0.55rem 1.1rem;
+    }}
+    [data-testid="stMetricValue"] {{ font-size: 2.1rem; }}
+    [data-testid="stMetricLabel"] p {{ font-size: 1.1rem; }}
+    .horus-banner-title {{ font-size: 1.95rem; }}
+    .horus-banner-sub {{ font-size: 1.08rem; }}
+    [data-testid="stCaptionContainer"] p {{ font-size: 1.02rem; }}
     </style>
     """,
     unsafe_allow_html=True,
