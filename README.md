@@ -14,6 +14,18 @@ so no number is presented as measured unless it really is.
 
 Persian documentation: see `README_FA.md` and `docs/`.
 
+## Live demo (free hosting)
+
+- **Static snapshot (GitHub Pages):** https://gguoih.github.io/horus-ac-energy-management/
+  EPW simulation results table and chart. Read-only; all values are
+  SIMULATED with ASSUMED parameters.
+- **Full interactive dashboard (Streamlit Community Cloud, free):** deploy
+  from this public repository: open https://share.streamlit.io, sign in with
+  GitHub, choose **New app**, repository `gguoih/horus-ac-energy-management`,
+  branch `main`, main file `app.py` (Python 3.13 via `.python-version`), then
+  **Deploy**. No local machine needs to stay on afterwards.
+- Local-only option: `scripts/cloudflare_tunnel.ps1` (developer machine).
+
 ## Quickstart (Windows)
 
 ```powershell
