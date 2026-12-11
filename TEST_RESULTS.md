@@ -6,7 +6,7 @@
 
 ## نتیجه کلی
 
-- **۲۹۴ passed، ۰ failed** (با و بدون coverage تکرار شد)
+- **۲۹۶ passed، ۰ failed** (با و بدون coverage تکرار شد)
 - پوشش کد `acsim`: **۹۱٫۰۸٪** (آستانه CI برابر ۸۰٪)
 - `ruff check .`: ۰ خطا
 - `ruff format --check .`: ۹۶ فایل تمیز
@@ -32,6 +32,7 @@
 | tests/test_live_report.py | 6 |
 | tests/test_models.py | 9 |
 | tests/test_mpc_safety.py | 5 |
+| tests/test_pages_build.py | 2 |
 | tests/test_power_unknown.py | 9 |
 | tests/test_solar.py | 9 |
 | tests/test_step_schedule.py | 10 |
@@ -41,7 +42,7 @@
 | tests/test_uncertainty.py | 19 |
 | tests/test_visual3d.py | 8 |
 | tests/test_weather_csv.py | 20 |
-| **مجموع** | **294** |
+| **مجموع** | **296** |
 
 ## پوشش ماژول‌های جدید (این دستور اجرایی)
 

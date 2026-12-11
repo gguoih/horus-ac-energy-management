@@ -2,6 +2,11 @@
 
 قالب: خلاصه‌ای از commitهای مهم بر اساس تاریخ. جزئیات قدیمی‌تر در `docs/CHANGELOG.md` و تاریخچه git موجود است.
 
+## ۲۰۲۶-۱۲-۱۱ — آزمایشگاه تعاملی وب (GitHub Pages)
+
+- انتشار نسخه کاملاً مرورگری رایگان در https://gguoih.github.io/horus-ac-energy-management/ : شبیه‌سازی 1R1C با کنترلرهای Legacy/PID/MPC، خورشیدی NOAA و تعرفه در JavaScript سمت مشتری با Plotly درون‌خطی (بدون سرور و بدون نیاز به روشن‌بودن ماشین محلی)؛ قالب `webapp/index.html`، بیلد با `scripts/build_pages.py` روی شاخه `gh-pages` (`1a6f8a6`، `dfbdfe1`).
+- تست بیلد صفحه و smoke هسته JS با Node (`tests/test_pages_build.py`)؛ مجموع تست‌ها ۲۹۶ سبز. همه خروجی‌ها `SIMULATED` با پارامترهای `ASSUMED`؛ هسته JS نسخه ساده‌شده موتور پایتون است.
+
 ## ۲۰۲۶-۱۲-۱۱ — اجرای دستور نهایی (فازهای ۰ تا ۱۶ آزمایشگاه دیجیتال)
 
 ### Added
