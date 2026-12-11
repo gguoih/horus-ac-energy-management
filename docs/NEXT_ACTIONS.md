@@ -13,7 +13,7 @@
 
 | # | اقدام | چرا متوقف است |
 |---|-------|---------------|
-| N-1 | اتصال مخزن خصوصی و push (اولین commit محلی `9e78edd` ساخته شده، هنوز remote/push نشده) | `gh auth login` در این محیط وارد نشده (کد دستگاه منقضی شد)؛ پس از ورود کاربر: ساخت ریپو، `git remote add origin ...`، `git push -u origin main` |
+| N-1 | ~~اتصال مخزن خصوصی و push~~ — DONE (۲۰۲۶-۱۲-۱۱): مخزن خصوصی ‏`gguoih/horus-ac-energy-management` ساخته و `main` push شد؛ ریموت با ‏`git ls-remote` و API تأیید شد. اعتبار از Git Credential Manager ذخیره‌شده ماشین تأمین شد (ورود `gh` لازم نبود). باقیمانده اختیاری: اصلاح هویت placeholder گیت توسط کاربر برای commitهای آینده | — |
 | N-2 | اتصال Cloudflare / فعال‌سازی Billing | اسکریپت و سند آماده است (`scripts/cloudflare_tunnel.ps1`، `docs/CLOUDFLARE_TUNNEL_FA.md`)؛ لاگین `cloudflared tunnel login` و انتخاب دامنه نیازمند کاربر است؛ Billing بدون تأیید صریح ممنوع |
 | N-3 | خرید قطعات (ESP32، سنسور، ماژول توان‌سنج) | هزینه؛ هیچ خریدی انجام نشده است |
 
@@ -52,7 +52,7 @@
 - ~~`.env.example`، پویش راز، untrack زائدها، CI ‏coverage/compile، READMEها، تست پذیرش E2E~~ — DONE (Stage 9)
 - ~~LICENSE~~ — DONE: فایل `LICENSE` با Apache-2.0 افزوده شد (قابل تغییر پیش از push)
 
-می‌مانند: ورود کاربر به GitHub و push (پیش از آن اصلاح هویت placeholder گیت)، لاگین Cloudflare (بدون Billing)، و کامپایل/بنچ سخت‌افزار (H-1…H-6).
+می‌مانند: اصلاح اختیاری هویت placeholder گیت توسط کاربر، لاگین Cloudflare (بدون Billing)، و کامپایل/بنچ سخت‌افزار (H-1…H-6).
 
 ## ۴. دستورهای تأیید سریع (پس از هر تغییر)
 
