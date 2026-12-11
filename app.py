@@ -49,32 +49,13 @@ try:
     from acsim.weather.csv_weather import CsvWeatherRecord
 
     ACSIM_AVAILABLE = True
-except Exception as exc:  # noqa: BLE001 — graceful degradation if acsim missing
+    ACSIM_IMPORT_ERROR = ""
+except Exception as exc:  # noqa: BLE001 — acsim missing/broken: fail loudly at display layer
+    # No None-stubs: guarded pages check ACSIM_AVAILABLE and show
+    # ACSIM_IMPORT_ERROR; any unguarded use raises NameError naming the
+    # missing acsim symbol instead of a misleading NoneType call.
     ACSIM_AVAILABLE = False
-    ACSIM_IMPORT_ERROR = str(exc)
-    DeviceRecord = None  # type: ignore[assignment]
-    SimulationScenario = None  # type: ignore[assignment]
-    compare_summaries = None  # type: ignore[assignment]
-    DEFAULT_SPECS = ()  # type: ignore[assignment]
-    monte_carlo_energy = None  # type: ignore[assignment]
-    monte_carlo_to_csv_text = None  # type: ignore[assignment]
-    monte_carlo_to_json_text = None  # type: ignore[assignment]
-    evaluate_calibration = None  # type: ignore[assignment]
-    pair_by_timestamp = None  # type: ignore[assignment]
-    validate_device_dict = None  # type: ignore[assignment]
-    build_room_figure = None  # type: ignore[assignment]
-    electrical_load_summary = None  # type: ignore[assignment]
-    build_lab_pdf_bytes = None  # type: ignore[assignment]
-    LabState = None  # type: ignore[assignment]
-    clearsky_irradiance = None  # type: ignore[assignment]
-    solar_position = None  # type: ignore[assignment]
-    TariffPlan = None  # type: ignore[assignment]
-    TouBand = None  # type: ignore[assignment]
-    steady_state_indoor_c = None  # type: ignore[assignment]
-    CsvWeatherRecord = None  # type: ignore[assignment]
-    run_case = None  # type: ignore[assignment]
-    read_status = None  # type: ignore[assignment]
-    load_weather_csv = None  # type: ignore[assignment]
+    ACSIM_IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
 
 # ----- مسیرها -----
 PROJECT_ROOT = Path(__file__).resolve().parent

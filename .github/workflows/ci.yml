@@ -27,6 +27,8 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
+      - name: Annotation gate for pattern modules (ANN on acsim/ir + acsim/solar.py)
+        run: uv run ruff check --isolated --select ANN001,ANN201,ANN202,ANN204,ANN206,ANN401 acsim/ir acsim/solar.py
       - name: Type check (pyright basic on acsim)
         run: uv run pyright acsim
       - name: Compile check

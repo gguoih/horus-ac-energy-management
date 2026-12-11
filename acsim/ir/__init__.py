@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from ..core import AcCommand
-from .base import IRFrame, build_command_record
+from .base import IRAdapter, IRFrame, build_command_record
 from .carrier import CarrierAc64Adapter
 from .gree import GreeAdapter
 from .hisense import HisenseAudAdapter
@@ -13,7 +13,7 @@ from .midea import MideaAdapter
 from .samsung import SamsungAcAdapter
 from .tcl import Tcl112AcAdapter
 
-_ADAPTERS = {
+_ADAPTERS: dict[str, IRAdapter] = {
     "GREE": GreeAdapter(),
     "CARRIER_AC": CarrierAc64Adapter(),
     "CARRIER_AC64": CarrierAc64Adapter(),
@@ -42,7 +42,7 @@ __all__ = [
 ]
 
 
-def get_adapter(protocol_name: str):
+def get_adapter(protocol_name: str) -> IRAdapter:
     key = str(protocol_name).strip().upper()
     adapter = _ADAPTERS.get(key)
     if adapter is None:

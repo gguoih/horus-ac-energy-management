@@ -17,6 +17,7 @@
 """
 
 from dataclasses import dataclass
+from typing import Protocol
 
 from ..canonical import ControlCommandRecord
 from ..core import AcCommand, AcMode, AcStatus
@@ -34,6 +35,16 @@ class IRFrame:
     @property
     def hex(self) -> str:
         return self.data.hex()
+
+
+class IRAdapter(Protocol):
+    """قرارداد ساختاری همه آداپتورهای پروتکل IR."""
+
+    protocol_name: str
+
+    def serialize(self, command: AcCommand) -> IRFrame:
+        """سریالایز فرمان به فریم پروتکل."""
+        ...
 
 
 def reverse_bits(value: int, bits: int) -> int:
