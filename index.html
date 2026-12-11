@@ -3,31 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HORUS — نمای ایستای نتایج شبیه‌سازی کولر گازی</title>
+<title>HORUS — آزمایشگاه تعاملی کولر گازی (نسخه مرورگر)</title>
 <style>
-body{font-family:Tahoma,sans-serif;background:#F2DFBA;color:#17233B;margin:0;padding:24px}
-.card{background:#FAEECB;border:1px solid #C8A96A;border-radius:12px;padding:20px;margin:0 auto 20px;max-width:1000px}
+body{font-family:Tahoma,sans-serif;background:#F2DFBA;color:#17233B;margin:0;padding:20px}
+.card{background:#FAEECB;border:1px solid #C8A96A;border-radius:12px;padding:18px;margin:0 auto 18px;max-width:1100px}
 h1{color:#0F766E} h2{color:#9A3412}
-table{border-collapse:collapse;width:100%;background:#FBF3DC}
+.note{background:#E7CF9F;border-radius:8px;padding:12px;line-height:1.9}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+input,select{background:#FBF3DC;border:1px solid #C8A96A;border-radius:8px;padding:8px;color:#17233B;font-family:inherit}
+button{background:#0F766E;color:#FAEECB;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;font-family:inherit;font-size:15px;margin:4px}
+button.secondary{background:#9A3412}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#FBF3DC;border:1px solid #C8A96A;border-radius:12px;padding:14px;text-align:center}
+.kpi .v{font-size:22px;font-weight:bold;color:#0F766E}
+table{border-collapse:collapse;width:100%;background:#FBF3DC;margin-top:10px}
 th,td{border:1px solid #C8A96A;padding:8px;text-align:center}
 th{background:#E7CF9F}
-.note{background:#E7CF9F;border-radius:8px;padding:12px}
 a{color:#0F766E}
+.row{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 </style>
-</head>
-<body>
-<div class="card">
-<h1>❄️🏠 HORUS AC Energy Management — نمای ایستای نتایج</h1>
-<p>ماژول شبیه‌سازی‌شده — علیرضا دستمالبافی</p>
-<div class="note">⚠️ این صفحه ایستا و فقط‌خواندنی است. همه اعداد خروجی موتور شبیه‌سازی (SIMULATED) با پارامترهای ASSUMED و آب‌وهوای تاریخی EPW کاشان‌اند؛ هیچ اندازه‌گیری واقعی (REAL_MEASURED) یا ادعای صرفه‌جویی واقعی در آن نیست.</div>
-<h2>جدول سناریوها (EPW کاشان، شروع از شاخص ۴۷۰۴، ۲۴ ساعت)</h2>
-<table>
-<tr><th>کنترلر</th><th>نوع کولر</th><th>استراتژی</th><th>انرژی (kWh)</th><th>انرژی اکونومایزر (kWh)</th><th>میانگین دمای داخل (°C)</th><th>عدم آسایش گرما (°C·h)</th><th>استارت کمپرسور</th></tr>
-<tr><td>legacy</td><td>fixed_speed</td><td>baseline</td><td>21.368</td><td>0.000</td><td>25.29</td><td>0.000</td><td>7</td></tr><tr><td>legacy</td><td>fixed_speed</td><td>scheduled</td><td>20.780</td><td>0.000</td><td>25.80</td><td>0.614</td><td>6</td></tr><tr><td>legacy</td><td>inverter</td><td>baseline</td><td>23.930</td><td>0.000</td><td>27.16</td><td>18.320</td><td>1</td></tr><tr><td>legacy</td><td>inverter</td><td>scheduled</td><td>22.512</td><td>0.000</td><td>27.68</td><td>23.285</td><td>1</td></tr><tr><td>pid</td><td>fixed_speed</td><td>baseline</td><td>22.577</td><td>0.000</td><td>25.49</td><td>0.000</td><td>1</td></tr><tr><td>pid</td><td>fixed_speed</td><td>scheduled</td><td>21.772</td><td>0.000</td><td>26.19</td><td>0.795</td><td>2</td></tr><tr><td>pid</td><td>inverter</td><td>baseline</td><td>31.667</td><td>0.000</td><td>25.67</td><td>0.000</td><td>1</td></tr><tr><td>pid</td><td>inverter</td><td>scheduled</td><td>31.046</td><td>0.000</td><td>26.46</td><td>2.559</td><td>1</td></tr><tr><td>mpc</td><td>fixed_speed</td><td>baseline</td><td>21.302</td><td>0.000</td><td>25.66</td><td>0.000</td><td>1</td></tr><tr><td>mpc</td><td>fixed_speed</td><td>scheduled</td><td>20.129</td><td>0.000</td><td>26.24</td><td>0.718</td><td>1</td></tr><tr><td>mpc</td><td>inverter</td><td>baseline</td><td>30.072</td><td>0.000</td><td>25.82</td><td>0.000</td><td>1</td></tr><tr><td>mpc</td><td>inverter</td><td>scheduled</td><td>28.514</td><td>0.000</td><td>26.32</td><td>0.845</td><td>6</td></tr>
-</table>
-<h2>مقایسه انرژی</h2>
-<div style="height:100%; width:100%;">                        <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
-        <script>/**
+<script>/**
 * plotly.js v4.1.1
 * Copyright 2012-2026, Plotly, Inc.
 * All rights reserved.
@@ -3646,9 +3642,341 @@ maplibre-gl/dist/maplibre-gl.mjs:
 
 window.Plotly = Plotly;
 return Plotly;
-}));</script>                <div id="energy-chart" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("energy-chart")) {                    Plotly.newPlot(                        "energy-chart",                        [{"name":"Energy","x":["legacy-fixe-base","legacy-fixe-sche","legacy-inve-base","legacy-inve-sche","pid-fixe-base","pid-fixe-sche","pid-inve-base","pid-inve-sche","mpc-fixe-base","mpc-fixe-sche","mpc-inve-base","mpc-inve-sche"],"y":[21.367927499217288,20.7800595454971,23.930022695098483,22.51238334771475,22.576722770919133,21.772103019463465,31.666638148815245,31.04556624530126,21.30245980754191,20.129321021893585,30.072397415511446,28.51419071322372],"type":"bar"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"title":{"text":"Energy by scenario (SIMULATED)"},"yaxis":{"title":{"text":"kWh"}}},                        {"responsive": true}                    )                };            </script>        </div>
-<p>نسخه تعاملی داشبورد (با کنترل‌های زنده و آزمایش‌ها) روی Streamlit Community Cloud منتشر می‌شود؛ پس از انتشار، لینک آن در <a href="https://github.com/gguoih/horus-ac-energy-management">README ریپو</a> قرار می‌گیرد.</p>
-<p>کد منبع و مستندات: <a href="https://github.com/gguoih/horus-ac-energy-management">github.com/gguoih/horus-ac-energy-management</a> (Apache-2.0)</p>
+}));</script>
+</head>
+<body>
+<header class="card">
+<h1>❄️🏠 HORUS — آزمایشگاه تعاملی کولر گازی</h1>
+<p>ماژول شبیه‌سازی‌شده — علیرضا دستمالبافی</p>
+<p class="note">⚠️ همه نتایج <b>SIMULATED</b> با پارامترهای <b>ASSUMED</b> هستند. موتور این صفحه نسخه ساده‌شده JavaScript از مدل ۱R1C پایتون است (PID و MPC با همان ضرایب و کف ایمنی نسخه پایتون). اندازه‌گیری واقعی نیست و اجرا کاملاً داخل مرورگر شماست — بدون سرور.</p>
+</header>
+
+<section class="card">
+<h2>کنترل‌های آزمایش</h2>
+<div class="grid" id="controls">
+<label>مدت (ساعت)<input id="inDuration" type="number" step="0.5" min="0.5" max="72" value="24"></label>
+<label>گام زمانی (دقیقه)<input id="inDt" type="number" step="1" min="1" max="30" value="5"></label>
+<label>دمای اولیه داخل (°C)<input id="inInitial" type="number" step="0.5" value="29"></label>
+<label>UA اتاق (W/K)<input id="inUa" type="number" step="5" min="1" value="180"></label>
+<label>ظرفیت حرارتی (Wh/K)<input id="inCapWh" type="number" step="100" min="100" value="4500"></label>
+<label>طول اتاق (m)<input id="inLen" type="number" step="0.5" min="0.5" value="4"></label>
+<label>عرض اتاق (m)<input id="inWid" type="number" step="0.5" min="0.5" value="3.5"></label>
+<label>ارتفاع اتاق (m)<input id="inHei" type="number" step="0.1" min="0.5" value="2.7"></label>
+<label>نفوذ هوا ACH<input id="inAch" type="number" step="0.1" min="0" max="10" value="0.5"></label>
+<label>بار داخلی اشغال (W)<input id="inIntOcc" type="number" step="10" min="0" value="350"></label>
+<label>میانگین دمای بیرون (°C)<input id="inMeanOut" type="number" step="0.5" value="36"></label>
+<label>دامنه شبانه‌روزی بیرون (°C)<input id="inAmpOut" type="number" step="0.5" min="0" value="5"></label>
+<label>ست‌پوینت اشغال (°C)<input id="inSpOcc" type="number" step="0.5" value="25"></label>
+<label>ست‌پوینت عدم اشغال (°C)<input id="inSpUnocc" type="number" step="0.5" value="27"></label>
+<label>نوار مرده (°C)<input id="inDeadband" type="number" step="0.1" min="0" value="0.6"></label>
+<label>ظرفیت سرمایش (W)<input id="inCapacity" type="number" step="100" min="100" value="7034"></label>
+<label>توان ورودی نامی (W)<input id="inInputW" type="number" step="50" min="10" value="1600"></label>
+<label>توان فن (W)<input id="inFanW" type="number" step="5" min="0" value="45"></label>
+<label>مساحت پنجره (m²)<input id="inWinArea" type="number" step="0.5" min="0" value="2"></label>
+<label>ضریب سایب پنجره<input id="inShade" type="number" step="0.05" min="0" max="1" value="0.7"></label>
+<label>عرض جغرافیایی<input id="inLat" type="number" step="0.01" min="-90" max="90" value="33.98"></label>
+<label>طول جغرافیایی<input id="inLon" type="number" step="0.01" min="-180" max="180" value="51.44"></label>
+<label>تاریخ شروع<input id="inDate" type="date" value="2026-07-01"></label>
+<label>زمان شروع (UTC)<input id="inTime" type="time" value="12:00"></label>
+<label>تعرفه تخت (واحد/kWh)<input id="inTariffFlat" type="number" step="1" min="0" value="0"></label>
+<label>تعرفه اوج ۱۲ تا ۱۸ (واحد/kWh)<input id="inTariffPeak" type="number" step="1" min="0" value="0"></label>
 </div>
+<div class="row">
+<label>نوع کولر<select id="inAcKind"><option value="fixed_speed">دورثابت</option><option value="inverter">اینورتر</option></select></label>
+<label>کنترلر<select id="inController"><option value="legacy">ترموستات (Legacy)</option><option value="pid">PID</option><option value="mpc">MPC</option></select></label>
+<button id="btnRun" type="button">▶️ اجرای شبیه‌سازی</button>
+<button id="btnCompare" type="button" class="secondary">⚖️ مقایسه کنترلرها</button>
+<button id="btnUa" type="button" class="secondary">🧱 آزمایش عایق UA</button>
+</div>
+<p>با تغییر هر کنترل، شبیه‌سازی زنده اجرا می‌شود.</p>
+</section>
+
+<section class="card">
+<div class="kpis">
+<div class="kpi"><div>انرژی کل</div><div class="v" id="kpiEnergy">—</div></div>
+<div class="kpi"><div>میانگین دمای داخل</div><div class="v" id="kpiMean">—</div></div>
+<div class="kpi"><div>هزینه برآوردی</div><div class="v" id="kpiCost">—</div></div>
+<div class="kpi"><div>جریان پیک تقریبی</div><div class="v" id="kpiCurrent">—</div></div>
+</div>
+<div id="chartTemp"></div>
+<div id="chartPower"></div>
+<div id="chartCompare"></div>
+<div id="expOut"></div>
+</section>
+
+<footer class="card">
+<p>کد منبع و نسخه کامل داشبورد: <a href="https://github.com/gguoih/horus-ac-energy-management">github.com/gguoih/horus-ac-energy-management</a> (Apache-2.0)</p>
+<p>خورشید از الگوریتم NOAA و تابش آسمان صاف از مدل ساده Meinel (ESTIMATED) محاسبه می‌شود. مدل حرارتی ۱R1C با نفوذ هوا (۰٫۳۳ Wh/m³K) و بار خورشیدی از پنجره است.</p>
+</footer>
+
+<script>
+// === CORE START ===
+"use strict";
+const SOLAR_CONSTANT_W_M2 = 1361.0;
+function rad(deg){ return deg*Math.PI/180; }
+function clamp01(v){ return Math.min(1, Math.max(0, v)); }
+function solarPosition(ms, latDeg, lonDeg){
+  const jd = ms/86400000 + 2440587.5;
+  const jc = (jd - 2451545.0)/36525.0;
+  const l0 = ((280.46646 + jc*(36000.76983 + 0.0003032*jc)) % 360 + 360) % 360;
+  const m = 357.52911 + jc*(35999.05029 - 0.0001537*jc);
+  const ecc = 0.016708634 - jc*(0.000042037 + 0.0000001267*jc);
+  const mRad = rad(m);
+  const center = Math.sin(mRad)*(1.914602 - jc*(0.004817 + 0.000014*jc))
+    + Math.sin(2*mRad)*(0.019993 - 0.000101*jc) + Math.sin(3*mRad)*0.000289;
+  const omega = 125.04 - 1934.136*jc;
+  const apparentLong = l0 + center - 0.00569 - 0.00478*Math.sin(rad(omega));
+  const eps0 = 23.0 + (26.0 + ((21.448 - jc*(46.815 + jc*(0.00059 - jc*0.001813)))/60.0))/60.0;
+  const eps = eps0 + 0.00256*Math.cos(rad(omega));
+  const decl = Math.asin(Math.sin(rad(eps))*Math.sin(rad(apparentLong)))*180/Math.PI;
+  const l0Rad = rad(l0);
+  const varY = Math.pow(Math.tan(rad(eps)/2), 2);
+  const eqTime = 4.0*(varY*Math.sin(2*l0Rad) - 2*ecc*Math.sin(mRad)
+    + 4*ecc*varY*Math.sin(mRad)*Math.cos(2*l0Rad)
+    - 0.5*varY*varY*Math.sin(4*l0Rad) - 1.25*ecc*ecc*Math.sin(2*mRad))*180/Math.PI;
+  const d = new Date(ms);
+  const utcMin = d.getUTCHours()*60 + d.getUTCMinutes() + d.getUTCSeconds()/60;
+  const tst = ((utcMin + eqTime + 4*lonDeg) % 1440 + 1440) % 1440;
+  let ha = tst/4 - 180;
+  if (ha < -180) ha += 360;
+  const latRad = rad(latDeg), declRad = rad(decl), haRad = rad(ha);
+  const cosZen = Math.sin(latRad)*Math.sin(declRad) + Math.cos(latRad)*Math.cos(declRad)*Math.cos(haRad);
+  const zenith = Math.acos(Math.min(1, Math.max(-1, cosZen)))*180/Math.PI;
+  const elevation = 90 - zenith;
+  const cosElev = Math.cos(rad(elevation));
+  let azimuth;
+  if (Math.abs(cosElev) < 1e-9){ azimuth = latDeg >= decl ? 180 : 0; }
+  else {
+    const cosAz = (Math.sin(declRad) - Math.sin(rad(elevation))*Math.sin(latRad)) / (cosElev*Math.cos(latRad));
+    azimuth = Math.acos(Math.min(1, Math.max(-1, cosAz)))*180/Math.PI;
+    if (ha > 0) azimuth = 360 - azimuth;
+  }
+  return {declinationDeg: decl, elevationDeg: elevation, azimuthDeg: azimuth, zenithDeg: zenith, hourAngleDeg: ha, equationOfTimeMin: eqTime};
+}
+function extraterrestrial(ms){
+  const d = new Date(ms);
+  const start = Date.UTC(d.getUTCFullYear(), 0, 0);
+  const doy = Math.floor((ms - start)/86400000);
+  const hourFrac = d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600;
+  const g = 2*Math.PI/365 * (doy - 1 + (hourFrac - 12)/24);
+  const f = 1.00011 + 0.034221*Math.cos(g) + 0.001280*Math.sin(g) + 0.000719*Math.cos(2*g) + 0.000077*Math.sin(2*g);
+  return SOLAR_CONSTANT_W_M2 * f;
+}
+function airMass(zenithDeg){
+  if (zenithDeg >= 90) return Infinity;
+  return 1.0/(Math.cos(rad(zenithDeg)) + 0.50572*Math.pow(96.07995 - zenithDeg, -1.6364));
+}
+function clearSky(ms, latDeg, lonDeg){
+  const pos = solarPosition(ms, latDeg, lonDeg);
+  const e0 = extraterrestrial(ms);
+  if (pos.elevationDeg <= 0) return {ghi:0, dni:0, dhi:0, airMass:Infinity, elevationDeg:pos.elevationDeg, extraterrestrial:e0};
+  const am = airMass(pos.zenithDeg);
+  const dni = e0 * Math.pow(0.7, Math.pow(am, 0.678));
+  const sinE = Math.sin(rad(pos.elevationDeg));
+  const beamH = dni * sinE;
+  const dhi = 0.25 * Math.max(0, e0*sinE - beamH);
+  return {ghi: beamH + dhi, dni: dni, dhi: dhi, airMass: am, elevationDeg: pos.elevationDeg, extraterrestrial: e0};
+}
+function outdoorAt(hourFloat, meanC, ampC){
+  return meanC + ampC*Math.sin(2*Math.PI*((hourFloat % 24) - 9)/24);
+}
+function createPid(){
+  const kp = 20.0, ki = 5.0, kd = 1.0, windup = 100.0;
+  let integral = 0, prevError = 0, hasPrev = false;
+  return {
+    compute: function(tin, dtH, sp){
+      if (dtH <= 0) return 0;
+      const error = tin - sp;
+      integral = Math.min(windup, Math.max(-windup, integral + error*dtH));
+      const derivative = hasPrev ? (error - prevError)/dtH : 0;
+      const out = kp*error + ki*integral + kd*derivative;
+      prevError = error; hasPrev = true;
+      return Math.min(100, Math.max(0, out));
+    }
+  };
+}
+function mpcPct(o){
+  const horizonSteps = Math.max(4, Math.round(o.horizonH/o.dtH));
+  let bestOut = 0, bestCost = Infinity;
+  for (let out = 0; out <= 100; out += 5){
+    const coolingW = out/100 * o.capacityW;
+    const elecW = o.cop > 0 ? coolingW/o.cop : coolingW;
+    let cost = 0, temp = o.tin;
+    for (let s = 0; s < horizonSteps; s++){
+      const net = o.ua*(o.tout - temp) - coolingW;
+      temp += net/o.capWh*o.dtH;
+      const eCost = elecW*o.dtH/1000;
+      const viol = Math.max(0, temp - (o.sp + o.band), (o.sp - o.band) - temp);
+      const cCost = viol*viol*o.dtH + 0.25*Math.max(0, temp - o.sp)*o.dtH;
+      cost += o.energyWeight*eCost + o.comfortWeight*cCost;
+    }
+    if (cost < bestCost - 1e-12 || (Math.abs(cost - bestCost) <= 1e-12 && out > bestOut)){
+      bestCost = cost; bestOut = out;
+    }
+  }
+  if (o.tin > o.sp + o.band) bestOut = Math.max(bestOut, 60);
+  if (o.tin > o.sp + 2*o.band) bestOut = Math.max(bestOut, 85);
+  return bestOut;
+}
+function simulateCase(p){
+  const dtH = p.dtMin/60;
+  const steps = Math.max(1, Math.round(p.durationH/dtH));
+  const volume = p.lengthM*p.widthM*p.heightM;
+  const hInf = 0.33*volume*p.ach;
+  const cop = p.inputW > 0 ? p.capacityW/p.inputW : 3.0;
+  const pid = createPid();
+  let tin = p.initialC, on = false, onH = 0, offH = 1e9;
+  let energyKwh = 0, cost = 0, overtempCh = 0, starts = 0, prevF = 0, peakPowerW = 0;
+  let indoorSum = 0;
+  const times = [], indoors = [], outdoors = [], setpoints = [], powers = [];
+  for (let k = 0; k < steps; k++){
+    const tH = k*dtH;
+    const ms = p.startMs + tH*3600000;
+    const d = new Date(ms);
+    const hod = d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600;
+    const tout = outdoorAt(hod, p.meanOutC, p.ampOutC);
+    const sky = clearSky(ms, p.latDeg, p.lonDeg);
+    const solarW = sky.ghi * p.windowAreaM2 * p.shading * 0.85;
+    let occupied;
+    if (p.occStart <= p.occEnd) occupied = hod >= p.occStart && hod < p.occEnd;
+    else occupied = hod >= p.occStart || hod < p.occEnd;
+    const sp = occupied ? p.spOccC : p.spUnoccC;
+    const internalW = occupied ? p.internalOccW : p.internalUnoccW;
+    let f = 0;
+    if (p.controller === "pid"){
+      f = pid.compute(tin, dtH, sp)/100;
+    } else if (p.controller === "mpc"){
+      f = mpcPct({tin: tin, tout: tout, sp: sp, band: p.comfortTolC, ua: p.ua, capWh: p.capWh,
+        dtH: dtH, horizonH: 2.0, energyWeight: 1.0, comfortWeight: 10.0,
+        capacityW: p.capacityW, cop: cop})/100;
+    } else {
+      if (p.acKind === "inverter"){
+        f = p.deadbandC > 0 ? clamp01((tin - (sp - p.deadbandC))/(2*p.deadbandC)) : (tin > sp ? 1 : 0);
+      } else {
+        if (!on && tin >= sp + p.deadbandC && offH >= p.minOffH){ on = true; onH = 0; }
+        else if (on && tin <= sp - p.deadbandC && onH >= p.minOnH){ on = false; offH = 0; }
+        f = on ? 1 : 0;
+      }
+    }
+    if (f > 0 && prevF === 0) starts++;
+    prevF = f;
+    let coolingW = 0, powerW = 0;
+    if (f > 0){
+      if (p.acKind === "inverter"){
+        const fracEff = Math.max(f, p.minFraction);
+        coolingW = fracEff * p.capacityW;
+        powerW = p.fanW + p.inputW * fracEff;
+      } else {
+        coolingW = f * p.capacityW;
+        powerW = f * p.inputW + p.fanW;
+      }
+    }
+    if (on){ onH += dtH; } else { offH += dtH; }
+    const netW = (p.ua + hInf)*(tout - tin) + internalW + solarW - coolingW;
+    tin += netW/p.capWh*dtH;
+    const eStep = powerW*dtH/1000;
+    energyKwh += eStep;
+    const price = (p.tariffPeak > 0 && hod >= 12 && hod < 18) ? p.tariffPeak : p.tariffFlat;
+    cost += eStep * price;
+    if (occupied) overtempCh += Math.max(0, tin - (sp + p.comfortTolC))*dtH;
+    indoorSum += tin*dtH;
+    peakPowerW = Math.max(peakPowerW, powerW);
+    times.push(Math.round(tH*10000)/10000);
+    indoors.push(tin); outdoors.push(tout); setpoints.push(sp); powers.push(powerW);
+  }
+  const totalH = steps*dtH;
+  return {
+    timesH: times, indoorC: indoors, outdoorC: outdoors, setpointC: setpoints, powerW: powers,
+    energyKwh: energyKwh, meanIndoorC: indoorSum/totalH, finalIndoorC: tin,
+    overtempCh: overtempCh, starts: starts, cost: cost,
+    peakCurrentA: (peakPowerW/0.85)/220.0
+  };
+}
+if (typeof module !== "undefined" && module.exports){
+  module.exports = {solarPosition, extraterrestrial, airMass, clearSky, outdoorAt, createPid, mpcPct, simulateCase};
+}
+// === CORE END ===
+</script>
+
+<script>
+"use strict";
+const $ = function(id){ return document.getElementById(id); };
+function num(id, fallback){ const v = parseFloat($(id).value); return Number.isFinite(v) ? v : fallback; }
+function readParams(){
+  const dateVal = $("inDate").value || "2026-07-01";
+  const timeVal = $("inTime").value || "12:00";
+  let startMs = Date.parse(dateVal + "T" + timeVal + ":00Z");
+  if (!Number.isFinite(startMs)) startMs = Date.UTC(2026, 6, 1, 12, 0);
+  return {
+    durationH: num("inDuration", 24), dtMin: num("inDt", 5), initialC: num("inInitial", 29),
+    ua: num("inUa", 180), capWh: num("inCapWh", 4500),
+    lengthM: num("inLen", 4), widthM: num("inWid", 3.5), heightM: num("inHei", 2.7),
+    ach: num("inAch", 0.5), internalOccW: num("inIntOcc", 350), internalUnoccW: 80,
+    meanOutC: num("inMeanOut", 36), ampOutC: num("inAmpOut", 5),
+    spOccC: num("inSpOcc", 25), spUnoccC: num("inSpUnocc", 27), deadbandC: num("inDeadband", 0.6),
+    capacityW: num("inCapacity", 7034), inputW: num("inInputW", 1600), fanW: num("inFanW", 45),
+    minFraction: 0.22, minOnH: 0.05, minOffH: 0.05, comfortTolC: 1.0,
+    windowAreaM2: num("inWinArea", 2), shading: num("inShade", 0.7),
+    latDeg: num("inLat", 33.98), lonDeg: num("inLon", 51.44), startMs: startMs,
+    tariffFlat: num("inTariffFlat", 0), tariffPeak: num("inTariffPeak", 0),
+    occStart: 8, occEnd: 23,
+    acKind: $("inAcKind").value, controller: $("inController").value
+  };
+}
+function fmt(v, nd){ return Number.isFinite(v) ? v.toFixed(nd) : "UNKNOWN"; }
+function runAndRender(){
+  if (typeof Plotly === "undefined"){ $("chartTemp").textContent = "Plotly بارگذاری نشد."; return null; }
+  const res = simulateCase(readParams());
+  $("kpiEnergy").textContent = fmt(res.energyKwh, 2) + " kWh";
+  $("kpiMean").textContent = fmt(res.meanIndoorC, 2) + " °C";
+  $("kpiCost").textContent = fmt(res.cost, 2);
+  $("kpiCurrent").textContent = fmt(res.peakCurrentA, 2) + " A";
+  Plotly.newPlot("chartTemp", [
+    {x: res.timesH, y: res.indoorC, mode: "lines", name: "دمای داخل"},
+    {x: res.timesH, y: res.outdoorC, mode: "lines", name: "دمای بیرون"},
+    {x: res.timesH, y: res.setpointC, mode: "lines", name: "ست‌پوینت"}
+  ], {title: "دمای داخل / بیرون / ست‌پوینت (SIMULATED)", xaxis: {title: "ساعت"}, yaxis: {title: "°C"}}, {responsive: true});
+  Plotly.newPlot("chartPower", [
+    {x: res.timesH, y: res.powerW, mode: "lines", fill: "tozeroy", name: "توان ورودی (W)"}
+  ], {title: "توان ورودی کولر (SIMULATED)", xaxis: {title: "ساعت"}, yaxis: {title: "W"}}, {responsive: true});
+  return res;
+}
+function compareControllers(){
+  if (typeof Plotly === "undefined") return;
+  const base = readParams();
+  const labels = [], energies = [], rowsHtml = [];
+  for (const ctl of ["legacy", "pid", "mpc"]){
+    const r = simulateCase(Object.assign({}, base, {controller: ctl}));
+    labels.push(ctl); energies.push(r.energyKwh);
+    rowsHtml.push("<tr><td>" + ctl + "</td><td>" + fmt(r.energyKwh, 3) + "</td><td>" + fmt(r.meanIndoorC, 2) + "</td><td>" + fmt(r.overtempCh, 3) + "</td><td>" + r.starts + "</td></tr>");
+  }
+  Plotly.newPlot("chartCompare", [
+    {x: labels, y: energies, type: "bar", name: "انرژی (kWh)"}
+  ], {title: "مقایسه کنترلرها — انرژی (SIMULATED)", yaxis: {title: "kWh"}}, {responsive: true});
+  $("expOut").innerHTML = "<table><tr><th>کنترلر</th><th>انرژی (kWh)</th><th>میانگین دما (°C)</th><th>عدم آسایش (°C·h)</th><th>روشن‌شدن‌ها</th></tr>" + rowsHtml.join("") + "</table>";
+}
+function uaSweep(){
+  if (typeof Plotly === "undefined") return;
+  const base = readParams();
+  const labels = [], energies = [], rowsHtml = [];
+  for (const factor of [0.5, 1, 2]){
+    const r = simulateCase(Object.assign({}, base, {ua: base.ua*factor}));
+    const lab = "UA x" + factor;
+    labels.push(lab); energies.push(r.energyKwh);
+    rowsHtml.push("<tr><td>" + lab + "</td><td>" + fmt(r.energyKwh, 3) + "</td><td>" + fmt(r.meanIndoorC, 2) + "</td><td>" + fmt(r.overtempCh, 3) + "</td><td>" + r.starts + "</td></tr>");
+  }
+  Plotly.newPlot("chartCompare", [
+    {x: labels, y: energies, type: "bar", name: "انرژی (kWh)"}
+  ], {title: "آزمایش عایق‌کاری UA — انرژی (SIMULATED)", yaxis: {title: "kWh"}}, {responsive: true});
+  $("expOut").innerHTML = "<table><tr><th>سناریو</th><th>انرژی (kWh)</th><th>میانگین دما (°C)</th><th>عدم آسایش (°C·h)</th><th>روشن‌شدن‌ها</th></tr>" + rowsHtml.join("") + "</table>";
+}
+$("btnRun").addEventListener("click", function(){ runAndRender(); });
+$("btnCompare").addEventListener("click", compareControllers);
+$("btnUa").addEventListener("click", uaSweep);
+$("controls").addEventListener("input", function(){ runAndRender(); });
+$("inController").addEventListener("change", function(){ runAndRender(); });
+$("inAcKind").addEventListener("change", function(){ runAndRender(); });
+runAndRender();
+</script>
 </body>
 </html>
