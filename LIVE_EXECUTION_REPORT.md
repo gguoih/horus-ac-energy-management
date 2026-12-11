@@ -3,9 +3,9 @@
 این فایل وضعیت **توسعه نرم‌افزار** را گزارش می‌کند؛ لاگ توسعه داده اندازه‌گیری فیزیکی نیست.
 وضعیت ماشین‌خوان: `execution_status.json` — رویدادها: `activity_log.jsonl` — ماژول: `acsim/live_report.py`
 
-- آخرین به‌روزرسانی: 2026-12-11T02:42:00Z
-- فاز فعلی: Phase 15/16 (سند HIL و اسناد نهایی + راستی‌آزمایی)
-- پیشرفت کلی تقریبی: 75%
+- آخرین به‌روزرسانی: 2026-12-11T02:56:00Z
+- فاز فعلی: COMPLETE (دستور اجرایی نهایی به پایان رسید)
+- پیشرفت کلی تقریبی: 100%
 - وضعیت شبیه‌سازی: idle (غیرفعال؛ پس از اجرای آزمایش در داشبورد به running تغییر می‌کند)
 - منبع داده فعال: `HISTORICAL_WEATHER` (EPW کاشان TMYx، ۸۷۶۰ ردیف)
 - سطح اعتماد مدل: `ASSUMED` (کالیبره‌نشده با داده واقعی)
@@ -29,8 +29,8 @@
 | 12 | Digital twin view (Plotly) | ✅ DONE | `build_room_figure` با ابعاد LabState و وضعیت آخرین اجرا؛ تصمیم D4: بدون CDN |
 | 13 | HORUS laboratory page | ✅ DONE | کارت خورشیدی NOAA کاشان + کارت جریان‌های حرارتی پایا داخل آزمایشگاه |
 | 14 | HORUS controller page | ✅ DONE | آزمایش تکی + مقایسه Legacy/PID/MPC و نمودار دمای داخل/ست‌پوینت |
-| 15 | HIL document | ⏳ PENDING | — |
-| 16 | Final docs + verification + push | ⏳ PENDING | — |
+| 15 | HIL document | ✅ DONE | `docs/HIL_PLAN.md` — برنامه H0 تا H5 بدون هیچ نتیجه سخت‌افزاری؛ بلاکرها: نبود برد/toolchain و فضای دیسک |
+| 16 | Final docs + verification + push | ✅ DONE | MODEL_VALIDATION_REPORT، TEST_RESULTS (۲۹۴ سبز، coverage ‏۹۱٫۰۸٪)، IMPLEMENTATION_ROADMAP، CHANGELOG ریشه، ادغام PROJECT_STATUS؛ main.py و ruff سبز |
 
 ## یافته کلیدی Phase 1 (MPC)
 
@@ -51,4 +51,4 @@
 
 ## گام بعدی
 
-Phase 15 (سند HIL) و Phase 16 (اسناد نهایی: MODEL_VALIDATION_REPORT، TEST_RESULTS، IMPLEMENTATION_ROADMAP و CHANGELOG ریشه، ادغام PROJECT_STATUS تکراری) سپس راستی‌آزمایی نهایی و push.
+دستور اجرایی نهایی کامل شد. گام‌های باقی‌مانده وابسته به کاربر/سخت‌افزار: تهیه ESP32 و توان‌سنج کالیبره و اجرای HIL (`docs/HIL_PLAN.md`)، کالیبراسیون با داده REAL_MEASURED، دامنه کاربر برای تونل دائمی Cloudflare، آزادسازی فضای دیسک C و اصلاح هویت git محلی.
