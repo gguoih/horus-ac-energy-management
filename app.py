@@ -16,8 +16,9 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -29,8 +30,14 @@ import streamlit as st
 try:
     from acsim.calibration import evaluate_calibration, pair_by_timestamp
     from acsim.canonical import DeviceRecord, SimulationScenario, validate_device_dict
+    from acsim.electrical import load_summary as electrical_load_summary
+    from acsim.lab_pdf import build_lab_pdf_bytes
+    from acsim.lab_state import LabState
     from acsim.live_report import read_status
-    from acsim.simulation import compare_summaries, run_all
+    from acsim.simulation import compare_summaries, run_all, run_case
+    from acsim.solar import clearsky_irradiance, solar_position
+    from acsim.tariff import TariffPlan, TouBand
+    from acsim.thermal_flows import steady_state_indoor_c
     from acsim.uncertainty import (
         DEFAULT_SPECS,
         monte_carlo_energy,
@@ -39,6 +46,7 @@ try:
     )
     from acsim.visual3d import build_room_figure
     from acsim.weather import load_kashan_weather, load_weather_csv
+    from acsim.weather.csv_weather import CsvWeatherRecord
 
     ACSIM_AVAILABLE = True
 except Exception as exc:  # noqa: BLE001 — graceful degradation if acsim missing
@@ -55,6 +63,16 @@ except Exception as exc:  # noqa: BLE001 — graceful degradation if acsim missi
     pair_by_timestamp = None  # type: ignore[assignment]
     validate_device_dict = None  # type: ignore[assignment]
     build_room_figure = None  # type: ignore[assignment]
+    electrical_load_summary = None  # type: ignore[assignment]
+    build_lab_pdf_bytes = None  # type: ignore[assignment]
+    LabState = None  # type: ignore[assignment]
+    clearsky_irradiance = None  # type: ignore[assignment]
+    solar_position = None  # type: ignore[assignment]
+    TariffPlan = None  # type: ignore[assignment]
+    TouBand = None  # type: ignore[assignment]
+    steady_state_indoor_c = None  # type: ignore[assignment]
+    CsvWeatherRecord = None  # type: ignore[assignment]
+    run_case = None  # type: ignore[assignment]
     read_status = None  # type: ignore[assignment]
     load_weather_csv = None  # type: ignore[assignment]
 
@@ -1669,6 +1687,434 @@ def page_settings() -> None:
 
 
 # =====================================================================
+# صفحه: آزمایشگاه مهندسی
+# =====================================================================
+def _lab_weather_records(duration_hours: float) -> list:
+    base = datetime(2026, 7, 1, 12, 0)
+    count = math.ceil(duration_hours) + 1
+    return [
+        CsvWeatherRecord(
+            timestamp=base + timedelta(hours=i),
+            dry_bulb_c=38.0,
+            ghi_wh_m2=500.0,
+        )
+        for i in range(max(count, 2))
+    ]
+
+
+def _run_lab_case(state: LabState, **overrides: Any) -> tuple[list, dict]:
+    merged = LabState.from_dict({**state.to_dict(), **overrides})
+    rows, summary = run_case(
+        merged.to_config(),
+        merged.ac_kind,
+        merged.strategy,
+        weather_records=_lab_weather_records(merged.duration_hours),
+        controller_type=merged.controller_type,
+        use_economizer=merged.use_economizer,
+    )
+    return rows, summary
+
+
+def _lab_experiment_row(label: str, summary: dict) -> dict:
+    return {
+        "label": label,
+        "energy_kwh": summary.get("energy_kwh"),
+        "mean_indoor_c": summary.get("mean_indoor_c"),
+        "final_indoor_c": summary.get("final_indoor_c"),
+        "occupied_overtemp_degree_hours": summary.get("occupied_overtemp_degree_hours"),
+        "compressor_starts": summary.get("compressor_starts"),
+    }
+
+
+def _lab_run_cost(state: LabState, rows: list, peak_price: float) -> float | None:
+    if TariffPlan is None or not rows:
+        return None
+    hours: list[float] = []
+    energies: list[float] = []
+    for row in rows:
+        if row.get("power_w") is None:
+            return None
+        hours.append((12.0 + float(row["time_h"])) % 24.0)
+        energies.append(float(row["power_w"]) * float(row["dt_h"]) / 1000.0)
+    bands = (
+        (TouBand(12.0, 18.0, float(peak_price)),)
+        if peak_price and float(peak_price) > 0
+        else ()
+    )
+    plan = TariffPlan(
+        flat_per_kwh=float(state.tariff_per_kwh),
+        tou_bands=bands,
+        provenance="USER_PROVIDED" if bands else "ASSUMED",
+    )
+    return plan.cost_for_steps(hours, energies)
+
+
+def page_lab() -> None:
+    st.title("🧪 آزمایشگاه مهندسی — HORUS")
+    st.caption(
+        "کنترل‌های زندهٔ LabState، کارت‌های مهندسی، دوقلوی دیجیتال و آزمایش‌های کنترلر. "
+        "همهٔ خروجی‌ها SIMULATED با پارامترهای ASSUMED هستند."
+    )
+    if LabState is None or run_case is None or CsvWeatherRecord is None:
+        st.warning("ماژول‌های آزمایشگاه (acsim) در دسترس نیستند.")
+        return
+    if "lab_state_dict" not in st.session_state:
+        st.session_state["lab_state_dict"] = LabState(
+            duration_hours=6.0, dt_minutes=15.0, initial_indoor_c=31.0
+        ).to_dict()
+    current = LabState.from_dict(st.session_state["lab_state_dict"])
+
+    st.subheader("کنترل‌های زندهٔ LabState")
+    lc1, lc2, lc3 = st.columns(3)
+    with lc1:
+        duration = st.number_input(
+            "مدت آزمایش (ساعت)",
+            min_value=0.5,
+            max_value=24.0,
+            step=0.5,
+            value=float(current.duration_hours),
+        )
+        dt_minutes = st.number_input(
+            "گام زمانی (دقیقه)",
+            min_value=1.0,
+            max_value=120.0,
+            step=1.0,
+            value=float(current.dt_minutes),
+        )
+        initial_indoor = st.number_input(
+            "دمای اولیه داخل (°C)", value=float(current.initial_indoor_c)
+        )
+        ua_value = st.number_input(
+            "UA اتاق (W/K)", min_value=1.0, value=float(current.ua_w_per_k)
+        )
+    with lc2:
+        capacity = st.number_input(
+            "ظرفیت سرمایش (W)",
+            min_value=100.0,
+            value=float(current.cooling_capacity_w),
+        )
+        input_power = st.number_input(
+            "توان ورودی (W)", min_value=10.0, value=float(current.input_power_w)
+        )
+        setpoint_value = st.number_input(
+            "ست‌پوینت (°C)", value=float(current.occupied_setpoint_c)
+        )
+        ach_value = st.number_input(
+            "نفوذ هوا ACH",
+            min_value=0.0,
+            max_value=20.0,
+            step=0.1,
+            value=float(current.infiltration_ach),
+        )
+    with lc3:
+        ac_kind = st.selectbox(
+            "نوع کولر",
+            ["fixed_speed", "inverter"],
+            index=1 if current.ac_kind == "inverter" else 0,
+            format_func=lambda x: "دورثابت" if x == "fixed_speed" else "اینورتر",
+        )
+        controller_value = st.selectbox(
+            "کنترلر آزمایش تکی",
+            ["legacy", "pid", "mpc"],
+            index=["legacy", "pid", "mpc"].index(current.controller_type)
+            if current.controller_type in ("legacy", "pid", "mpc")
+            else 0,
+            format_func=lambda x: {
+                "legacy": "ترموستات (Legacy)",
+                "pid": "PID",
+                "mpc": "MPC",
+            }[x],
+        )
+        tariff_flat = st.number_input(
+            "تعرفه تخت (واحد پول/kWh)",
+            min_value=0.0,
+            value=float(current.tariff_per_kwh),
+        )
+        tariff_peak = st.number_input(
+            "تعرفه اوج نمونه ۱۲ تا ۱۸ (واحد پول/kWh؛ ۰ یعنی بدون نوار اوج)",
+            min_value=0.0,
+            value=0.0,
+        )
+    dc1, dc2, dc3 = st.columns(3)
+    with dc1:
+        length_value = st.number_input(
+            "طول اتاق (m)", min_value=0.5, value=float(current.length_m)
+        )
+    with dc2:
+        width_value = st.number_input(
+            "عرض اتاق (m)", min_value=0.5, value=float(current.width_m)
+        )
+    with dc3:
+        height_value = st.number_input(
+            "ارتفاع اتاق (m)", min_value=0.5, value=float(current.height_m)
+        )
+
+    state = LabState.from_dict(
+        {
+            **st.session_state["lab_state_dict"],
+            "duration_hours": float(duration),
+            "dt_minutes": float(dt_minutes),
+            "initial_indoor_c": float(initial_indoor),
+            "ua_w_per_k": float(ua_value),
+            "cooling_capacity_w": float(capacity),
+            "input_power_w": float(input_power),
+            "occupied_setpoint_c": float(setpoint_value),
+            "infiltration_ach": float(ach_value),
+            "length_m": float(length_value),
+            "width_m": float(width_value),
+            "height_m": float(height_value),
+            "ac_kind": ac_kind,
+            "controller_type": controller_value,
+            "tariff_per_kwh": float(tariff_flat),
+        }
+    )
+    validation_errors = state.validate()
+    if validation_errors:
+        for _err in validation_errors:
+            st.error(_err)
+    else:
+        st.session_state["lab_state_dict"] = state.to_dict()
+
+    if st.button("▶️ اجرای آزمایش تکی", use_container_width=True):
+        try:
+            lab_rows, lab_summary = _run_lab_case(state)
+            st.session_state["lab_last_rows"] = lab_rows
+            st.session_state["lab_last_summary"] = lab_summary
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"خطا در اجرای آزمایش: {exc}")
+
+    last_rows: list = st.session_state.get("lab_last_rows") or []
+    last_summary: dict = st.session_state.get("lab_last_summary") or {}
+    _card_cols = st.columns(4)
+    with _card_cols[0]:
+        _metric(
+            "انرژی آخرین اجرا (kWh)",
+            f"{last_summary['energy_kwh']:.3f}"
+            if last_summary.get("energy_kwh") is not None
+            else "UNKNOWN",
+        )
+    with _card_cols[1]:
+        _metric(
+            "میانگین دمای داخل (°C)",
+            f"{last_summary['mean_indoor_c']:.2f}"
+            if last_summary.get("mean_indoor_c") is not None
+            else "—",
+        )
+    cost_value = (
+        _lab_run_cost(state, last_rows, float(tariff_peak)) if last_rows else None
+    )
+    with _card_cols[2]:
+        _metric(
+            "هزینه برآوردی اجرا",
+            f"{cost_value:.2f}" if cost_value is not None else "UNKNOWN",
+        )
+    peak_current_text = "—"
+    if last_rows and electrical_load_summary is not None:
+        _powers = [r["power_w"] for r in last_rows if r.get("power_w") is not None]
+        _dts = [float(r["dt_h"]) for r in last_rows if r.get("power_w") is not None]
+        if _powers:
+            _elec = electrical_load_summary(_powers, _dts)
+            peak_current_text = f"{_elec['peak_current_a']:.2f} A"
+    with _card_cols[3]:
+        _metric("جریان پیک تقریبی", peak_current_text)
+
+    st.subheader("آزمایش‌های کنترلر و پارامتر")
+    exp_cols = st.columns(3)
+    experiments: dict = st.session_state.get("lab_experiments") or {}
+    with exp_cols[0]:
+        if st.button("⚖️ مقایسه کنترلرها", use_container_width=True):
+            try:
+                controller_rows = []
+                for ctl in ("legacy", "pid", "mpc"):
+                    c_rows, c_summary = _run_lab_case(state, controller_type=ctl)
+                    controller_rows.append(_lab_experiment_row(ctl, c_summary))
+                    if ctl == state.controller_type:
+                        st.session_state["lab_last_rows"] = c_rows
+                        st.session_state["lab_last_summary"] = c_summary
+                experiments = {
+                    **experiments,
+                    "مقایسه کنترلرها": controller_rows,
+                }
+                st.session_state["lab_experiments"] = experiments
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"خطا در مقایسه کنترلرها: {exc}")
+    with exp_cols[1]:
+        if st.button("🧱 آزمایش عایق‌کاری UA", use_container_width=True):
+            try:
+                ua_rows = []
+                for factor in (0.5, 1.0, 2.0):
+                    u_rows, u_summary = _run_lab_case(
+                        state, ua_w_per_k=float(state.ua_w_per_k) * factor
+                    )
+                    ua_rows.append(_lab_experiment_row(f"UA x{factor}", u_summary))
+                    if factor == 1.0:
+                        st.session_state["lab_last_rows"] = u_rows
+                        st.session_state["lab_last_summary"] = u_summary
+                experiments = {
+                    **experiments,
+                    "آزمایش عایق‌کاری UA": ua_rows,
+                }
+                st.session_state["lab_experiments"] = experiments
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"خطا در آزمایش عایق‌کاری: {exc}")
+    with exp_cols[2]:
+        if st.button("🌡️ آزمایش ست‌پوینت", use_container_width=True):
+            try:
+                sp_rows = []
+                for sp in (24.0, 25.0, 26.0, 27.0):
+                    s_rows, s_summary = _run_lab_case(state, occupied_setpoint_c=sp)
+                    sp_rows.append(_lab_experiment_row(f"{sp:g} C", s_summary))
+                    if sp == float(state.occupied_setpoint_c):
+                        st.session_state["lab_last_rows"] = s_rows
+                        st.session_state["lab_last_summary"] = s_summary
+                experiments = {
+                    **experiments,
+                    "آزمایش ست‌پوینت": sp_rows,
+                }
+                st.session_state["lab_experiments"] = experiments
+            except Exception as exc:  # noqa: BLE001
+                st.error(f"خطا در آزمایش ست‌پوینت: {exc}")
+
+    experiments = st.session_state.get("lab_experiments") or {}
+    for exp_title, exp_rows in experiments.items():
+        st.markdown(f"**آزمایش: {exp_title}**")
+        df_exp = pd.DataFrame(exp_rows)
+        st.dataframe(df_exp, use_container_width=True)
+        fig_bar = go.Figure(
+            data=[go.Bar(x=df_exp["label"], y=df_exp["energy_kwh"], name="انرژی")]
+        )
+        fig_bar.update_layout(
+            title=f"{exp_title} — انرژی (SIMULATED)", yaxis_title="kWh"
+        )
+        st.plotly_chart(fig_bar, use_container_width=True)
+
+    if last_rows:
+        df_last = pd.DataFrame(last_rows)
+        fig_line = go.Figure()
+        fig_line.add_trace(
+            go.Scatter(
+                x=df_last["time_h"],
+                y=df_last["indoor_c"],
+                mode="lines+markers",
+                name="دمای داخل",
+            )
+        )
+        fig_line.add_trace(
+            go.Scatter(
+                x=df_last["time_h"],
+                y=df_last["setpoint_c"],
+                mode="lines",
+                name="ست‌پوینت",
+            )
+        )
+        fig_line.update_layout(
+            title="دمای داخل در آخرین اجرا (SIMULATED)",
+            xaxis_title="زمان (ساعت)",
+            yaxis_title="°C",
+        )
+        st.plotly_chart(fig_line, use_container_width=True)
+
+    st.subheader("کارت خورشیدی NOAA — کاشان (ESTIMATED برای آسمان صاف)")
+    if solar_position is not None and clearsky_irradiance is not None:
+        sc1, sc2, sc3 = st.columns(3)
+        with sc1:
+            solar_lat = st.number_input(
+                "عرض جغرافیایی (درجه)",
+                min_value=-90.0,
+                max_value=90.0,
+                value=33.98,
+            )
+        with sc2:
+            solar_lon = st.number_input(
+                "طول جغرافیایی (درجه)",
+                min_value=-180.0,
+                max_value=180.0,
+                value=51.44,
+            )
+        with sc3:
+            solar_date = st.date_input("تاریخ خورشید", value=date(2026, 7, 1))
+            solar_time_value = st.time_input("زمان UTC خورشید", value=time(12, 0))
+        try:
+            solar_dt = datetime.combine(solar_date, solar_time_value, tzinfo=UTC)
+            position = solar_position(solar_dt, float(solar_lat), float(solar_lon))
+            sky = clearsky_irradiance(solar_dt, float(solar_lat), float(solar_lon))
+            _am = sky.air_mass
+            _am_text = "∞" if math.isinf(_am) else f"{_am:.2f}"
+            _solar_cols = st.columns(4)
+            with _solar_cols[0]:
+                _metric("ارتفاع خورشید (°)", f"{position.elevation_deg:.1f}")
+            with _solar_cols[1]:
+                _metric("سمت خورشید (°)", f"{position.azimuth_deg:.1f}")
+            with _solar_cols[2]:
+                _metric("GHI آسمان صاف (W/m²)", f"{sky.ghi_w_m2:.0f}")
+            with _solar_cols[3]:
+                _metric("DNI آسمان صاف (W/m²)", f"{sky.dni_w_m2:.0f}")
+            st.caption(
+                f"میل خورشیدی: {position.declination_deg:.2f}° • "
+                f"جرم هوا: {_am_text} • تابش فرازمینی: "
+                f"{sky.extraterrestrial_w_m2:.0f} W/m² (NOAA/Spencer، آفلاین)"
+            )
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"محاسبه خورشیدی ناموفق: {exc}")
+
+    st.subheader("جریان‌های حرارتی در حالت پایا (هوای بیرون ۳۸°C)")
+    if steady_state_indoor_c is not None:
+        volume = float(state.length_m) * float(state.width_m) * float(state.height_m)
+        t_steady = steady_state_indoor_c(
+            38.0,
+            float(state.ua_w_per_k),
+            volume,
+            float(state.infiltration_ach),
+            float(state.internal_gain_w_occupied),
+            float(state.solar_gain_w_peak),
+        )
+        _thermal_cols = st.columns(4)
+        with _thermal_cols[0]:
+            _metric("دمای تعادل پایا (°C)", f"{t_steady:.2f}")
+        with _thermal_cols[1]:
+            _metric("حجم اتاق (m³)", f"{volume:.1f}")
+        with _thermal_cols[2]:
+            _metric("بار داخلی (W)", f"{state.internal_gain_w_occupied:.0f}")
+        with _thermal_cols[3]:
+            _metric("بار خورشیدی اوج (W)", f"{state.solar_gain_w_peak:.0f}")
+
+    st.subheader("دوقلوی دیجیتال اتاق (SIMULATED)")
+    if build_room_figure is not None:
+        last_rows_now: list = st.session_state.get("lab_last_rows") or []
+        ac_last_on = bool(last_rows_now and last_rows_now[-1].get("compressor_on"))
+        fig_3d = build_room_figure(
+            length_m=float(state.length_m),
+            width_m=float(state.width_m),
+            height_m=float(state.height_m),
+            indoor_temp_c=(
+                float(last_summary["final_indoor_c"])
+                if last_summary.get("final_indoor_c") is not None
+                else None
+            ),
+            setpoint_c=float(state.occupied_setpoint_c),
+            ac_on=ac_last_on,
+            occupants=int(state.occupants),
+        )
+        st.plotly_chart(fig_3d, use_container_width=True)
+
+    if experiments and build_lab_pdf_bytes is not None:
+        try:
+            pdf_bytes = build_lab_pdf_bytes(
+                state=state.to_dict(),
+                experiments=experiments,
+                last_rows=last_rows or None,
+            )
+            st.download_button(
+                "⬇️ دانلود گزارش PDF آزمایش‌ها",
+                data=pdf_bytes,
+                file_name="horus_lab_report.pdf",
+                mime="application/pdf",
+            )
+        except Exception as exc:  # noqa: BLE001
+            st.warning(f"ساخت PDF انجام نشد: {exc}")
+
+
+# =====================================================================
 # صفحه: راهنمای کار و معماری HORUS
 # =====================================================================
 def page_guide() -> None:
@@ -1769,6 +2215,7 @@ def main() -> None:
         "شبیه‌سازی",
         "گزارشات",
         "تحلیل عدم‌قطعیت",
+        "آزمایشگاه مهندسی",
         "راهنمای کار و معماری HORUS",
         "تنظیمات",
     ]
@@ -1779,6 +2226,7 @@ def main() -> None:
         "شبیه‌سازی": "🧪",
         "گزارشات": "📊",
         "تحلیل عدم‌قطعیت": "🎲",
+        "آزمایشگاه مهندسی": "🔬",
         "راهنمای کار و معماری HORUS": "📖",
         "تنظیمات": "⚙️",
     }
@@ -1818,6 +2266,8 @@ def main() -> None:
         page_reports()
     elif choice == "تحلیل عدم‌قطعیت":
         page_uncertainty()
+    elif choice == "آزمایشگاه مهندسی":
+        page_lab()
     elif choice == "راهنمای کار و معماری HORUS":
         page_guide()
     elif choice == "تنظیمات":

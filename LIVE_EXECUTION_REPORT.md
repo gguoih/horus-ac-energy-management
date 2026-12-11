@@ -4,8 +4,8 @@
 وضعیت ماشین‌خوان: `execution_status.json` — رویدادها: `activity_log.jsonl` — ماژول: `acsim/live_report.py`
 
 - آخرین به‌روزرسانی: 2026-12-11T02:42:00Z
-- فاز فعلی: Phase 11/12/13/14/6/8/9 (صفحه آزمایشگاه مهندسی داشبورد)
-- پیشرفت کلی تقریبی: 45%
+- فاز فعلی: Phase 15/16 (سند HIL و اسناد نهایی + راستی‌آزمایی)
+- پیشرفت کلی تقریبی: 75%
 - وضعیت شبیه‌سازی: idle (غیرفعال؛ پس از اجرای آزمایش در داشبورد به running تغییر می‌کند)
 - منبع داده فعال: `HISTORICAL_WEATHER` (EPW کاشان TMYx، ۸۷۶۰ ردیف)
 - سطح اعتماد مدل: `ASSUMED` (کالیبره‌نشده با داده واقعی)
@@ -20,15 +20,15 @@
 | 3 | Live reporting + guide page + status card | ✅ DONE | `acsim/live_report.py` + تست؛ کارت وضعیت زنده در داشبورد؛ صفحه «راهنمای کار و معماری HORUS» (تب ۸)؛ 13 passed |
 | 4 | Solar NOAA (`acsim/solar.py`) | ✅ DONE | موقعیت خورشید NOAA + فرازمینی Spencer + جرم هوای Kasten-Young + آسمان صاف Meinel (ESTIMATED)؛ بدون وابستگی جدید (D3) |
 | 5 | Tariff engine (`acsim/tariff.py`) | ✅ DONE | تعرفه تخت + نوار TOU کاربرساخته (USER_PROVIDED)؛ بدون جعل جدول رسمی؛ breakdown و اعتبارسنجی |
-| 6 | Engineering Lab page | ⏳ PENDING | — |
+| 6 | Engineering Lab page | ✅ DONE | تب «آزمایشگاه مهندسی» (🔬) در app.py با کارت‌ها و کنترل‌های زنده |
 | 7 | Electrical model (`acsim/electrical.py`) | ✅ DONE | جریان تک‌فاز/سه‌فاز، توان راکتیو، افت ولتاژ کابل مس، انتگرال انرژی و پیک تقاضا |
-| 8 | Experiments | ⏳ PENDING | — |
-| 9 | Charts/PDF export | ⏳ PENDING | — |
+| 8 | Experiments | ✅ DONE | مقایسه کنترلرها، sweep عایق UA (×۰٫۵/۱/۲)، sweep ست‌پوینت (۲۴–۲۷) روی LabState یکسان |
+| 9 | Charts/PDF export | ✅ DONE | نمودار Plotly نتایج + PDF با matplotlib (`acsim/lab_pdf.py`)، بدون وابستگی جدید؛ برچسب‌های PDF انگلیسی |
 | 10 | Thermal flows + cause-effect tests | ✅ DONE | `acsim/thermal_flows.py` (رسانش/نفوذ/حالت پایا) + علت-معلول روی Room واقعی (UA، بار داخلی، خورشیدی، سرمایش) |
-| 11 | Lab cards / live controls | ⏳ PENDING | — |
-| 12 | Digital twin view (Plotly) | ⏳ PENDING | تصمیم D4: بدون CDN |
-| 13 | HORUS laboratory page | ⏳ PENDING | — |
-| 14 | HORUS controller page | ⏳ PENDING | — |
+| 11 | Lab cards / live controls | ✅ DONE | ۱۵ کنترل زنده LabState با اعتبارسنجی فوری؛ کارت انرژی/دمای میانگین/هزینه/جریان پیک |
+| 12 | Digital twin view (Plotly) | ✅ DONE | `build_room_figure` با ابعاد LabState و وضعیت آخرین اجرا؛ تصمیم D4: بدون CDN |
+| 13 | HORUS laboratory page | ✅ DONE | کارت خورشیدی NOAA کاشان + کارت جریان‌های حرارتی پایا داخل آزمایشگاه |
+| 14 | HORUS controller page | ✅ DONE | آزمایش تکی + مقایسه Legacy/PID/MPC و نمودار دمای داخل/ست‌پوینت |
 | 15 | HIL document | ⏳ PENDING | — |
 | 16 | Final docs + verification + push | ⏳ PENDING | — |
 
@@ -51,4 +51,4 @@
 
 ## گام بعدی
 
-تکمیل Phase 3 (تست live_report، کارت وضعیت داشبورد، صفحه «راهنمای کار و معماری HORUS»)، سپس فازهای ۲/۴/۵/۱۰/۷ و آزمایشگاه مهندسی.
+Phase 15 (سند HIL) و Phase 16 (اسناد نهایی: MODEL_VALIDATION_REPORT، TEST_RESULTS، IMPLEMENTATION_ROADMAP و CHANGELOG ریشه، ادغام PROJECT_STATUS تکراری) سپس راستی‌آزمایی نهایی و push.

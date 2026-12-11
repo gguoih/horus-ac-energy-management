@@ -34,6 +34,7 @@ def test_all_pages_load_without_exception() -> None:
         "شبیه‌سازی",
         "گزارشات",
         "تحلیل عدم‌قطعیت",
+        "آزمایشگاه مهندسی",
         "راهنمای کار و معماری HORUS",
         "تنظیمات",
     ):
@@ -97,3 +98,13 @@ def test_dashboard_shows_live_status_card() -> None:
     at = AppTest.from_file(APP_PATH, default_timeout=90).run()
     assert len(at.exception) == 0
     assert any("فاز فعلی" in metric.label for metric in at.metric)
+
+
+def test_lab_page_runs_controller_comparison() -> None:
+    at = AppTest.from_file(APP_PATH, default_timeout=180).run()
+    at.sidebar.radio[0].set_value("آزمایشگاه مهندسی").run()
+    assert len(at.exception) == 0
+    _click_button(at, "مقایسه کنترلرها")
+    assert len(at.exception) == 0
+    assert at.session_state["lab_experiments"]
+    assert len(at.download_button) >= 1
