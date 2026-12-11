@@ -4,8 +4,8 @@
 وضعیت ماشین‌خوان: `execution_status.json` — رویدادها: `activity_log.jsonl` — ماژول: `acsim/live_report.py`
 
 - آخرین به‌روزرسانی: 2026-12-11T02:42:00Z
-- فاز فعلی: Phase 2/4/5/10/7 (ماژول‌های موتور فیزیکی: LabState، خورشیدی، تعرفه، الکتریکی)
-- پیشرفت کلی تقریبی: 20%
+- فاز فعلی: Phase 11/12/13/14/6/8/9 (صفحه آزمایشگاه مهندسی داشبورد)
+- پیشرفت کلی تقریبی: 45%
 - وضعیت شبیه‌سازی: idle (غیرفعال؛ پس از اجرای آزمایش در داشبورد به running تغییر می‌کند)
 - منبع داده فعال: `HISTORICAL_WEATHER` (EPW کاشان TMYx، ۸۷۶۰ ردیف)
 - سطح اعتماد مدل: `ASSUMED` (کالیبره‌نشده با داده واقعی)
@@ -16,15 +16,15 @@
 |-----|-------|-------|---------------|
 | 0 | Disk preflight + backup | ✅ DONE | بکاپ `backup_directive_20261211_0228/`؛ فضای خالی دیسک C حدود ۰٫۲۴ GB (بحرانی) |
 | 1 | Baseline + MPC safety fix | ✅ DONE | baseline: 245 passed؛ فیکس MPC (هزینه آسایش مربعی، کف خروجی بالای باند، اعتبارسنجی وزن‌ها)؛ 57 passed؛ commit `ae4c025` پوش شد |
-| 2 | LabState (`acsim/lab_state.py`) | ⏳ PENDING | — |
+| 2 | LabState (`acsim/lab_state.py`) | ✅ DONE | validate + to_config/from_config هم‌قرارداد با run_case (شامل deadband_c اجباری)؛ تست اتصال به موتور سبز |
 | 3 | Live reporting + guide page + status card | ✅ DONE | `acsim/live_report.py` + تست؛ کارت وضعیت زنده در داشبورد؛ صفحه «راهنمای کار و معماری HORUS» (تب ۸)؛ 13 passed |
-| 4 | Solar NOAA (`acsim/solar.py`) | ⏳ PENDING | بدون وابستگی جدید (تصمیم D3) |
-| 5 | Tariff engine (`acsim/tariff.py`) | ⏳ PENDING | تعرفه تخت موجود است (`tariff_per_kwh`)؛ TOU بدون داده رسمی ساخته نمی‌شود |
+| 4 | Solar NOAA (`acsim/solar.py`) | ✅ DONE | موقعیت خورشید NOAA + فرازمینی Spencer + جرم هوای Kasten-Young + آسمان صاف Meinel (ESTIMATED)؛ بدون وابستگی جدید (D3) |
+| 5 | Tariff engine (`acsim/tariff.py`) | ✅ DONE | تعرفه تخت + نوار TOU کاربرساخته (USER_PROVIDED)؛ بدون جعل جدول رسمی؛ breakdown و اعتبارسنجی |
 | 6 | Engineering Lab page | ⏳ PENDING | — |
-| 7 | Electrical model (`acsim/electrical.py`) | ⏳ PENDING | — |
+| 7 | Electrical model (`acsim/electrical.py`) | ✅ DONE | جریان تک‌فاز/سه‌فاز، توان راکتیو، افت ولتاژ کابل مس، انتگرال انرژی و پیک تقاضا |
 | 8 | Experiments | ⏳ PENDING | — |
 | 9 | Charts/PDF export | ⏳ PENDING | — |
-| 10 | Thermal flows + cause-effect tests | ⏳ PENDING | — |
+| 10 | Thermal flows + cause-effect tests | ✅ DONE | `acsim/thermal_flows.py` (رسانش/نفوذ/حالت پایا) + علت-معلول روی Room واقعی (UA، بار داخلی، خورشیدی، سرمایش) |
 | 11 | Lab cards / live controls | ⏳ PENDING | — |
 | 12 | Digital twin view (Plotly) | ⏳ PENDING | تصمیم D4: بدون CDN |
 | 13 | HORUS laboratory page | ⏳ PENDING | — |

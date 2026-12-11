@@ -1,6 +1,6 @@
 {
-  "current_phase": "Phase 2/4/5/10/7",
-  "overall_percent": 20,
+  "current_phase": "Phase 11/12/13/14/6/8/9",
+  "overall_percent": 45,
   "simulation_state": "idle",
   "active_data_source": "HISTORICAL_WEATHER (Kashan EPW TMYx)",
   "model_confidence": "ASSUMED (uncalibrated)",
@@ -13,5 +13,5 @@
     "ESP32 toolchain and physical board unavailable (firmware is reference-only)",
     "Permanent Cloudflare named tunnel requires a user-owned domain"
   ],
-  "last_update": "2026-12-11T02:45:41Z"
+  "last_update": "2026-12-11T03:00:50Z"
 }
