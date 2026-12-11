@@ -1,0 +1,17 @@
+{
+  "current_phase": "Phase 2/4/5/10/7",
+  "overall_percent": 20,
+  "simulation_state": "idle",
+  "active_data_source": "HISTORICAL_WEATHER (Kashan EPW TMYx)",
+  "model_confidence": "ASSUMED (uncalibrated)",
+  "warnings": [
+    "Disk C nearly full: ~0.24 GB free; no installations or large downloads",
+    "MPC/PID parameters remain ASSUMED until calibration with measured data"
+  ],
+  "errors": [],
+  "blockers": [
+    "ESP32 toolchain and physical board unavailable (firmware is reference-only)",
+    "Permanent Cloudflare named tunnel requires a user-owned domain"
+  ],
+  "last_update": "2026-12-11T02:45:41Z"
+}

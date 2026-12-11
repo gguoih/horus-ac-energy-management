@@ -29,6 +29,7 @@ import streamlit as st
 try:
     from acsim.calibration import evaluate_calibration, pair_by_timestamp
     from acsim.canonical import DeviceRecord, SimulationScenario, validate_device_dict
+    from acsim.live_report import read_status
     from acsim.simulation import compare_summaries, run_all
     from acsim.uncertainty import (
         DEFAULT_SPECS,
@@ -54,6 +55,7 @@ except Exception as exc:  # noqa: BLE001 — graceful degradation if acsim missi
     pair_by_timestamp = None  # type: ignore[assignment]
     validate_device_dict = None  # type: ignore[assignment]
     build_room_figure = None  # type: ignore[assignment]
+    read_status = None  # type: ignore[assignment]
     load_weather_csv = None  # type: ignore[assignment]
 
 # ----- مسیرها -----
@@ -317,6 +319,29 @@ def page_dashboard() -> None:
         "نمایش کلی پروژه، واحدهای کولر ثبت‌شده، آخرین شبیه‌سازی، کیفیت داده، "
         "مصرف انرژی، مقایسه مبنا و بهینه‌سازی شده، هشدارها و وضعیت اعتبارسنجی."
     )
+
+    _status = read_status(PROJECT_ROOT) if read_status is not None else None
+    if _status:
+        st.subheader("🏗️ وضعیت اجرای زنده پروژه")
+        sc1, sc2, sc3, sc4 = st.columns(4)
+        with sc1:
+            _metric("فاز فعلی", str(_status.get("current_phase", "—")))
+        with sc2:
+            _metric("پیشرفت کلی", f"{_status.get('overall_percent', '—')}%")
+        with sc3:
+            _metric("وضعیت شبیه‌سازی", str(_status.get("simulation_state", "—")))
+        with sc4:
+            _metric("آخرین به‌روزرسانی", str(_status.get("last_update", "—")))
+        st.caption(
+            f"منبع داده فعال: {_status.get('active_data_source', 'UNKNOWN')} • "
+            f"اعتماد مدل: {_status.get('model_confidence', 'UNKNOWN')}"
+        )
+        for _warn in _status.get("warnings") or []:
+            st.warning(str(_warn))
+        for _block in _status.get("blockers") or []:
+            st.error(f"بلاکر: {_block}")
+    else:
+        st.info("هنوز داده‌ای برای وضعیت اجرای زنده ثبت نشده است (INSUFFICIENT DATA).")
 
     devices = st.session_state.devices
     col1, col2, col3, col4 = st.columns(4)
@@ -1644,6 +1669,88 @@ def page_settings() -> None:
 
 
 # =====================================================================
+# صفحه: راهنمای کار و معماری HORUS
+# =====================================================================
+def page_guide() -> None:
+    st.title("📖 راهنمای کار و معماری HORUS")
+    st.caption(
+        "گردش کار کامل سامانه، معماری ماژول‌ها، برچسب‌های شواهد و محدودیت‌های صادقانهٔ خروجی‌ها. "
+        "همهٔ خروجی‌ها SIMULATED هستند مگر با دادهٔ REAL_MEASURED."
+    )
+
+    st.subheader("۱) گردش کار کاربر")
+    st.markdown(
+        "۱. در صفحهٔ «ثبت دستگاه»، کولر را با سازنده، مدل، ظرفیت و نوع کمپرسور ثبت کنید.\n"
+        "۲. در «ورودی داده»، دادهٔ واقعی (CSV/XLSX/JSON) را وارد و نگاشت ستون‌ها را بررسی کنید؛ "
+        "یا از آب‌وهوای EPW کاشان استفاده کنید.\n"
+        "۳. در «شبیه‌سازی»، مدت، گام زمانی، تنظیمات اتاق و کنترلر (Legacy/PID/MPC/Adaptive/Economizer) را انتخاب و اجرا کنید.\n"
+        "۴. نتایج انرژی، دما و آسایش را در «گزارشات» ببینید و با مبنا مقایسه کنید.\n"
+        "۵. با دادهٔ اندازه‌گیری‌شدهٔ واقعی، مدل را در بخش کالیبراسیون ارزیابی کنید (ASHRAE Guideline 14).\n"
+        "۶. در «تحلیل عدم‌قطعیت»، حساسیت انرژی به پارامترهای فرضی را با Monte Carlo بسنجید."
+    )
+
+    st.subheader("۲) معماری موتور شبیه‌سازی")
+    st.markdown(
+        "- **مدل حرارتی اتاق:** `Room` پایهٔ 1R1C و `EnhancedRoom` پیشرفته (رطوبت، نفوذ هوا، بار نهان).\n"
+        "- **مدل کولر:** `FixedSpeedAC`/`InverterAC` پایه و نسخه‌های `Enhanced`؛ حالت‌ها: OFF/COOL/HEAT/FAN/DRY.\n"
+        "- **کنترلرها:** Legacy (ترموستات)، PID، MPC، ست‌پوینت تطبیقی و Economizer.\n"
+        "- **آب‌وهوا:** پارسر EPW (کاشان TMYx، ۸۷۶۰ ردیف) و CSV کاربر با درون‌یابی زمانی بر اساس timestamp.\n"
+        "- **نمای سه‌بعدی:** پیش‌نمایش Plotly از `acsim/visual3d.py` (داخل صفحهٔ شبیه‌سازی؛ دادهٔ SIMULATED)."
+    )
+
+    st.subheader("۳) محدودیت مهم MPC")
+    st.markdown(
+        "خروجی کسری MPC روی کولر دورثابت، **میانگین‌گیری duty-cycle درون هر گام زمانی** است، "
+        "نه مدولاسیون واقعی کمپرسور. پارامترهای PID/MPC تا زمان کالیبراسیون با دادهٔ واقعی "
+        "برچسب **ASSUMED** دارند و نباید مبنای ادعای صرفه‌جویی واقعی باشند."
+    )
+
+    st.subheader("۴) کالیبراسیون و ASHRAE Guideline 14")
+    st.markdown(
+        "معیارهای NMBE و CVRMSE با `dof = n − p` محاسبه می‌شوند (p = تعداد پارامترهای کالیبراسیون). "
+        "آستانه‌های ساعتی (|NMBE| ≤ ۱۰٪، CVRMSE ≤ ۳۰٪) و ماهانه (|NMBE| ≤ ۵٪، CVRMSE ≤ ۱۵٪) "
+        "از مرجع ثانویه گرفته شده‌اند و تا تأیید نهایی متن استاندارد، **REFERENCE_DATA** محسوب می‌شوند."
+    )
+
+    st.subheader("۵) برچسب‌های شواهد (provenance)")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                ("REAL_MEASURED", "اندازه‌گیری واقعی سخت‌افزار/توان‌سنج"),
+                ("SIMULATED", "خروجی موتور شبیه‌سازی"),
+                ("ASSUMED", "فرض ورودی کالیبره‌نشده"),
+                ("REFERENCE_DATA", "دادهٔ مرجع منتشرشده (مثل EPW)"),
+                ("USER_PROVIDED", "دادهٔ واردشده توسط کاربر"),
+                ("SYNTHETIC", "دادهٔ مصنوعی آزمایشی"),
+                ("ESTIMATED", "برآورد محاسباتی از روی دادهٔ دیگر"),
+                ("INFERRED", "استنتاج‌شده از چند منبع"),
+                ("UNKNOWN", "قابل‌محاسبه نیست (مثل توان ورودی نامشخص)"),
+            ],
+            columns=["برچسب", "معنا"],
+        ),
+        use_container_width=True,
+    )
+    st.caption(
+        "منشأ داده (provenance) از سطح اعتماد جدا نگه داشته می‌شود: "
+        "CONFIRMED / PROTOCOL_VERIFIED / ASSUMED / UNKNOWN / REJECTED."
+    )
+
+    st.subheader("۶) وضعیت ESP32 و IR")
+    st.markdown(
+        "آداپتورهای IR فقط پِیلود را سریال‌سازی می‌کنند و ارسال فیزیکی stub است؛ "
+        "فریم‌ور ESP32 (`firmware/esp32_ac_node`) مرجع و کامپایل‌نشده است. "
+        "بنابراین هیچ سازگاری سخت‌افزاری یا دادهٔ REAL_MEASURED ادعا نمی‌شود."
+    )
+
+    st.subheader("۷) گزارش اجرای زندهٔ توسعه")
+    st.markdown(
+        "وضعیت توسعهٔ نرم‌افزار (نه اندازه‌گیری فیزیکی) در `LIVE_EXECUTION_REPORT.md`، "
+        "`execution_status.json` و `activity_log.jsonl` ثبت می‌شود و کارت «وضعیت اجرای زندهٔ پروژه» "
+        "در داشبورد اصلی همان داده را نمایش می‌دهد."
+    )
+
+
+# =====================================================================
 # ناوبری اصلی
 # =====================================================================
 def main() -> None:
@@ -1662,6 +1769,7 @@ def main() -> None:
         "شبیه‌سازی",
         "گزارشات",
         "تحلیل عدم‌قطعیت",
+        "راهنمای کار و معماری HORUS",
         "تنظیمات",
     ]
     icons = {
@@ -1671,6 +1779,7 @@ def main() -> None:
         "شبیه‌سازی": "🧪",
         "گزارشات": "📊",
         "تحلیل عدم‌قطعیت": "🎲",
+        "راهنمای کار و معماری HORUS": "📖",
         "تنظیمات": "⚙️",
     }
 
@@ -1709,6 +1818,8 @@ def main() -> None:
         page_reports()
     elif choice == "تحلیل عدم‌قطعیت":
         page_uncertainty()
+    elif choice == "راهنمای کار و معماری HORUS":
+        page_guide()
     elif choice == "تنظیمات":
         page_settings()
 

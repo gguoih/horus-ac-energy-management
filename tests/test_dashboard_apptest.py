@@ -34,6 +34,7 @@ def test_all_pages_load_without_exception() -> None:
         "شبیه‌سازی",
         "گزارشات",
         "تحلیل عدم‌قطعیت",
+        "راهنمای کار و معماری HORUS",
         "تنظیمات",
     ):
         at.sidebar.radio[0].set_value(page).run()
@@ -90,3 +91,9 @@ def test_author_header_and_night_theme_toggle() -> None:
     at.run()
     assert len(at.exception) == 0
     assert any("#1E1B4B" in m.value for m in at.markdown)
+
+
+def test_dashboard_shows_live_status_card() -> None:
+    at = AppTest.from_file(APP_PATH, default_timeout=90).run()
+    assert len(at.exception) == 0
+    assert any("فاز فعلی" in metric.label for metric in at.metric)
