@@ -2,6 +2,10 @@
 
 قالب: خلاصه‌ای از commitهای مهم بر اساس تاریخ. جزئیات قدیمی‌تر در `docs/CHANGELOG.md` و تاریخچه git موجود است.
 
+## ۲۰۲۶-۱۲-۱۱ — تکمیل سریالایزرهای IR فاز ۷
+
+- افزودن HISENSE_AUD ‏(فریم ۱۴ بایتی AUD، چک‌سام XOR؛ منبع: مشخصات رفتاری ToniA/arduino-heatpumpir، فقط واقعیت پروتکل) و TCL112AC ‏(فریم عادی ۱۴ بایتی، چک‌سام جمعی؛ منبع: IRremoteESP8266 ‏ir_Tcl) به‌صورت serialize-only، همراه با قرارداد ESP32 و تست‌های SYNTHETIC؛ مجموع تست‌ها ۳۴۸ سبز. ارسال فیزیکی IR همچنان نیازمند سخت‌افزار و HIL است و انطباق با مدل‌های خاص دستگاه‌ها ادعا نمی‌شود.
+
 ## ۲۰۲۶-۱۲-۱۱ — آزمایشگاه تعاملی وب (GitHub Pages)
 
 - انتشار نسخه کاملاً مرورگری رایگان در https://gguoih.github.io/horus-ac-energy-management/ : شبیه‌سازی 1R1C با کنترلرهای Legacy/PID/MPC، خورشیدی NOAA و تعرفه در JavaScript سمت مشتری با Plotly درون‌خطی (بدون سرور و بدون نیاز به روشن‌بودن ماشین محلی)؛ قالب `webapp/index.html`، بیلد با `scripts/build_pages.py` روی شاخه `gh-pages` (`1a6f8a6`، `dfbdfe1`).

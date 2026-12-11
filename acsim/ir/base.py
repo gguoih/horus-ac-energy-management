@@ -8,6 +8,8 @@
 - MIDEA: ir_Midea.h/cpp — checksum با بیت‌های معکوس
 - LG: ir_LG.h/cpp — فریم ۲۸ بیتی، checksum جمع نیم‌بایت‌های بیت‌های ۴–۱۹
 - SAMSUNG_AC: ir_Samsung.h/cpp — فریم ۱۴ بایتی دو سکشنه، checksum شمارش بیت‌ها
+- HISENSE_AUD: مشخصات رفتاری ToniA/arduino-heatpumpir (GPLv2، فقط واقعیت پروتکل) — فریم ۱۴ بایتی، checksum با XOR بایت‌های ۲ تا ۱۲
+- TCL112AC: ir_Tcl.h/cpp — فریم عادی ۱۴ بایتی، checksum جمع بایت‌ها
 
 ⚠️ سریالیزاسیون به‌تنهایی ارسال IR نیست. ارسال واقعی نیازمند سخت‌افزار
 فرستنده IR (ESP32) است و اجرای فیزیکی فرمان فقط با اندازه‌گیری مستقل

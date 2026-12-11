@@ -209,9 +209,9 @@
       "confidence_level": "B",
       "common_capacities_btu": [9000, 12000, 18000, 24000],
       "types": ["inverter", "fixed_speed"],
-      "remote_protocols": [],
+      "remote_protocols": ["HISENSE_AUD"],
       "models": [],
-      "protocol_note": "پروتکل IR در کتابخانه IRremoteESP8266 به‌عنوان brend مستقلی یافت نشد (ممکن است از طریق Electra_AC پوشش یابد)"
+      "protocol_note": "آداپتور HISENSE_AUD (ریموت‌های AUD مانند Y-H1-01) به‌صورت serialize-only از مشخصات رفتاری ToniA/arduino-heatpumpir پیاده شده است؛ انطباق با مدل‌های پایگاه دستگاه‌ها تأیید نشده و protocol رکورد Hisense همچنان null است"
     },
     "TCL": {
       "country_of_origin": "چین",
@@ -809,11 +809,22 @@
       "sample_remotes": ["ZH/TY-01", "ZCF/TL-05"],
       "sample_models": ["NS-09AHTI", "TTWM1-10-01"]
     },
+    "HISENSE_AUD": {
+      "carrier_frequency_khz": 38,
+      "modulation": "PWM",
+      "bit_encoding": "Pulse Distance",
+      "supported_brands": ["Hisense AUD"],
+      "confidence_level": "C",
+      "source": "ToniA/arduino-heatpumpir HisenseHeatpumpIR (GPLv2 reference; protocol facts reimplemented, no code copied) accessed 2026-12-11",
+      "status": "serialize-only / HIL unverified",
+      "sample_remotes": ["Y-H1-01", "Y-H1-02(E)", "Y-J1", "Y-E4-07"],
+      "sample_models": ["Hisense AUD (AUC series)"]
+    },
     "ASSUMED": {
       "carrier_frequency_khz": 38,
       "modulation": "PWM",
       "bit_encoding": "Pulse Distance",
-      "supported_brands": ["Evvoli", "ایران رادیاتور", "General Gold", "Ocean", "Hisense"],
+      "supported_brands": ["Evvoli", "ایران رادیاتور", "General Gold", "Ocean"],
       "confidence_level": "D",
       "source": "استنباط مهندسی (پروتکل در IRremoteESP8266 یافت نشد)",
       "status": "UNVERIFIED",
@@ -836,6 +847,6 @@
     "مدل‌های سطح D و E نباید به‌عنوان سازان conflit معرفی شوند.",
     "فایل‌های adapter در compatibility/adapters/ باید پس از تست واقعی ساخته شوند.",
     "نام‌های پروتکل جعلی قبلی (GREE-IR-v1, Midea-IR-v1, Carrier-IR-legacy, LG-IR, LG2-IR, Samsung-IR, IR_EVVOLI, IR_IRANRAD, IR_GENERALGOLD) حذف شده‌اند.",
-    "برندهای Evroli، ایران رادیاتور، General Gold، Ocean، Hisense پروتوکل IR تأییدشده در کتابخانه IRremoteESP8266 ندارند."
+    "برندهای Evroli، ایران رادیاتور، General Gold، Ocean پروتکل IR تأییدشده در کتابخانه IRremoteESP8266 ندارند؛ Hisense فقط آداپتور serialize-only به نام HISENSE_AUD دارد و انطباقش با مدل‌های واقعی هنوز تأیید نشده است (protocol رکوردهای دستگاه Hisense همچنان null)."
   ]
 }

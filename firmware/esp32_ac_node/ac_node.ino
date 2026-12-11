@@ -94,6 +94,10 @@ static bool transmitIR(const JsonObject &cmd) {
     expectedBytes = 4;  // 28-bit LG state, little-endian
   } else if (strcmp(protocol, "SAMSUNG_AC") == 0) {
     expectedBytes = 14;  // two 7-byte sections
+  } else if (strcmp(protocol, "HISENSE_AUD") == 0) {
+    expectedBytes = 14;  // Hisense AUD frame, XOR checksum in byte 13
+  } else if (strcmp(protocol, "TCL112AC") == 0) {
+    expectedBytes = 14;  // TCL112AC normal frame, sum checksum in byte 13
   }
   if (hexLen != expectedBytes * 2) {
     return false;
@@ -130,6 +134,16 @@ static bool transmitIR(const JsonObject &cmd) {
   }
   if (strcmp(protocol, "SAMSUNG_AC") == 0) {
     // irsend.sendSamsungAC(state, 14, 0);
+    return false;  // pending library signature verification
+  }
+  if (strcmp(protocol, "HISENSE_AUD") == 0) {
+    // No IRremoteESP8266 sender exists for Hisense AUD; transmission
+    // requires a custom raw-timing sender (mark/space per HeatpumpIR
+    // reference timings) verified against the installed library.
+    return false;  // pending custom sender + HIL verification
+  }
+  if (strcmp(protocol, "TCL112AC") == 0) {
+    // irsend.sendTcl112Ac(state, 14, 0);
     return false;  // pending library signature verification
   }
   return false;

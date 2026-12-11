@@ -6,10 +6,10 @@
 
 ## نتیجه کلی
 
-- **۳۱۹ passed، ۰ failed** (با و بدون coverage تکرار شد)
-- پوشش کد `acsim`: **۹۱٫۰۸٪** (آستانه CI برابر ۸۰٪)
+- **۳۴۸ passed، ۰ failed** (با و بدون coverage تکرار شد)
+- پوشش کد `acsim`: **۹۱٫۵۶٪** (آستانه CI برابر ۸۰٪)
 - `ruff check .`: ۰ خطا
-- `ruff format --check .`: ۹۶ فایل تمیز
+- `ruff format --check .`: ۱۱۳ فایل تمیز
 - `main.py`: موفق — ۵ سناریو در `results/` ذخیره شد
 
 ## شمارش تست به‌تفکیک فایل
@@ -29,6 +29,8 @@
 | tests/test_ir_protocols.py | 16 |
 | tests/test_ir_lg.py | 11 |
 | tests/test_ir_samsung.py | 12 |
+| tests/test_ir_hisense.py | 14 |
+| tests/test_ir_tcl.py | 15 |
 | tests/test_lab_pdf.py | 2 |
 | tests/test_lab_state.py | 6 |
 | tests/test_live_report.py | 6 |
@@ -44,7 +46,7 @@
 | tests/test_uncertainty.py | 19 |
 | tests/test_visual3d.py | 8 |
 | tests/test_weather_csv.py | 20 |
-| **مجموع** | **319** |
+| **مجموع** | **348** |
 
 ## پوشش ماژول‌های جدید (این دستور اجرایی)
 
@@ -57,7 +59,7 @@
 | acsim/thermal_flows.py | 83% |
 | acsim/lab_pdf.py | 94% |
 | acsim/live_report.py | 94% |
-| **TOTAL (acsim)** | **91.08%** |
+| **TOTAL (acsim)** | **91.56%** |
 
 ## نکات پوشش داشبورد
 

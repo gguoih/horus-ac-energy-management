@@ -7,9 +7,11 @@ from ..core import AcCommand
 from .base import IRFrame, build_command_record
 from .carrier import CarrierAc64Adapter
 from .gree import GreeAdapter
+from .hisense import HisenseAudAdapter
 from .lg import LgAdapter
 from .midea import MideaAdapter
 from .samsung import SamsungAcAdapter
+from .tcl import Tcl112AcAdapter
 
 _ADAPTERS = {
     "GREE": GreeAdapter(),
@@ -19,15 +21,19 @@ _ADAPTERS = {
     "LG2": LgAdapter(),
     "MIDEA": MideaAdapter(),
     "SAMSUNG_AC": SamsungAcAdapter(),
+    "HISENSE_AUD": HisenseAudAdapter(),
+    "TCL112AC": Tcl112AcAdapter(),
 }
 
 __all__ = [
     "CarrierAc64Adapter",
     "GreeAdapter",
+    "HisenseAudAdapter",
     "IRFrame",
     "LgAdapter",
     "MideaAdapter",
     "SamsungAcAdapter",
+    "Tcl112AcAdapter",
     "build_command_record",
     "get_adapter",
     "list_supported_protocols",
