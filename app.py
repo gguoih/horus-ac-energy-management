@@ -72,24 +72,101 @@ for _d in (DATA_DIR, IMPORTED_DIR, SCENARIOS_DIR, RESULTS_DIR):
 
 # ----- تنظیمات صفحه -----
 st.set_page_config(
-    page_title="HORUS AC Energy Management",
+    page_title="ماژول شبیه‌سازی‌شده علیرضا دستمالبافی | HORUS AC Energy Management",
     page_icon="❄️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
+_THEME_DAY = {
+    "bg": "#F7F1DF",
+    "secondary": "#EFE5CB",
+    "card": "#FBF6E9",
+    "text": "#2E3324",
+    "muted": "#6B705C",
+    "accent": "#5B7553",
+    "accent2": "#B98A2F",
+    "border": "#D8CFAF",
+    "input_bg": "#FCF8EE",
+}
+
+_THEME_NIGHT = {
+    "bg": "#141A26",
+    "secondary": "#1C2534",
+    "card": "#232F42",
+    "text": "#EFE7D3",
+    "muted": "#A9B4A8",
+    "accent": "#9DBE8C",
+    "accent2": "#E3B959",
+    "border": "#3A4A63",
+    "input_bg": "#1E2938",
+}
+
+st.session_state.setdefault("theme_mode", "☀️ روز")
+_palette = _THEME_NIGHT if st.session_state["theme_mode"] == "🌙 شب" else _THEME_DAY
+
 st.markdown(
-    """
+    f"""
     <style>
-    html, body, [class*="css"] {
+    html, body, [class*="css"] {{
         font-family: Tahoma, "Segoe UI", "Vazirmatn", sans-serif;
-    }
-    .stMetric {
-        background: #F1EAD8;
-        border: 1px solid #D8CFAF;
+    }}
+    .stApp {{
+        background: {_palette["bg"]};
+        color: {_palette["text"]};
+        font-size: 1.06rem;
+    }}
+    [data-testid="stSidebar"] {{
+        background: {_palette["secondary"]};
+        color: {_palette["text"]};
+    }}
+    h1, h2, h3 {{ color: {_palette["accent"]}; font-weight: 700; }}
+    p, li, label {{ color: {_palette["text"]}; }}
+    .stCaption, [data-testid="stCaptionContainer"] p {{ color: {_palette["muted"]}; }}
+    .stMetric {{
+        background: {_palette["card"]};
+        border: 1px solid {_palette["border"]};
         border-radius: 12px;
         padding: 10px 14px;
-    }
+    }}
+    [data-testid="stMetricValue"] {{ color: {_palette["accent2"]}; font-weight: 700; }}
+    [data-testid="stMetricLabel"] p {{ color: {_palette["muted"]}; }}
+    input, textarea, select {{
+        background: {_palette["input_bg"]} !important;
+        color: {_palette["text"]} !important;
+        border: 1px solid {_palette["border"]} !important;
+    }}
+    .stButton > button {{
+        background: {_palette["card"]};
+        color: {_palette["text"]};
+        border: 1px solid {_palette["border"]};
+        border-radius: 10px;
+        font-weight: 600;
+    }}
+    .stButton > button[kind="primary"] {{
+        background: {_palette["accent"]};
+        color: {_palette["bg"]};
+        border: 1px solid {_palette["accent"]};
+    }}
+    .stDownloadButton > button {{
+        background: {_palette["secondary"]};
+        color: {_palette["text"]};
+        border: 1px solid {_palette["border"]};
+        border-radius: 10px;
+        font-weight: 600;
+    }}
+    a {{ color: {_palette["accent2"]}; }}
+    hr {{ border-color: {_palette["border"]}; }}
+    .horus-banner {{
+        background: linear-gradient(90deg, {_palette["accent"]}, {_palette["accent2"]});
+        color: {_palette["bg"]};
+        border-radius: 14px;
+        padding: 14px 20px;
+        margin-bottom: 14px;
+        text-align: center;
+    }}
+    .horus-banner-title {{ font-size: 1.55rem; font-weight: 800; }}
+    .horus-banner-sub {{ font-size: 0.92rem; opacity: 0.92; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -476,7 +553,7 @@ def page_device_registry() -> None:
         st.subheader("حذف دستگاه")
         model_options = [f"{d['manufacturer']} — {d['model']}" for d in devices]
         selected = st.selectbox("انتخاب دستگاه برای حذف", [""] + model_options)
-        if selected and st.button("حذف دستگاه انتخاب‌شده"):
+        if selected and st.button("🗑️ حذف دستگاه انتخاب‌شده"):
             idx = model_options.index(selected)
             devices.pop(idx)
             _save_devices(devices)
@@ -633,7 +710,7 @@ def page_data_import() -> None:
             dataset_name = st.text_input(
                 "نام Dataset", value=uploaded.name.rsplit(".", 1)[0]
             )
-            if st.button("ذخیره Dataset معتبر"):
+            if st.button("💾 ذخیره Dataset معتبر"):
                 store = {
                     "name": dataset_name,
                     "source_file": uploaded.name,
@@ -842,9 +919,9 @@ def page_simulation() -> None:
 
     run_col1, run_col2 = st.columns(2)
     with run_col1:
-        run_baseline = st.button("اجرا: مبنا (Baseline)", type="primary")
+        run_baseline = st.button("▶️ اجرا: مبنا (Baseline)", type="primary")
     with run_col2:
-        run_optimized = st.button("اجرا: بهینه‌سازی شده (Optimized/Adaptive)")
+        run_optimized = st.button("🚀 اجرا: بهینه‌سازی شده (Optimized/Adaptive)")
 
     # ---- انتخاب دستگاه ----
     selected_device = None
@@ -993,7 +1070,7 @@ def page_simulation() -> None:
                 "_ "
             ),
         )
-        if st.button("ذخیره سناریو"):
+        if st.button("💾 ذخیره سناریو"):
             device_key = (
                 str(selected_device.get("manufacturer", "")),
                 str(selected_device.get("model", "")),
@@ -1346,14 +1423,14 @@ def page_reports() -> None:
     st.subheader("صدور گزارش")
     report_col1, report_col2 = st.columns(2)
     with report_col1:
-        if st.button("صدور summaries.json"):
+        if st.button("💾 صدور summaries.json"):
             path = RESULTS_DIR / "report_summary.json"
             path.write_text(
                 json.dumps(summaries, ensure_ascii=False, indent=2), encoding="utf-8"
             )
             st.success(f"ذخیره شد: {path}")
     with report_col2:
-        if st.button("صدور summary.csv"):
+        if st.button("💾 صدور summary.csv"):
             path = RESULTS_DIR / "report_summary.csv"
             df_sum.to_csv(path, index=False, encoding="utf-8-sig")
             st.success(f"ذخیره شد: {path}")
@@ -1361,14 +1438,14 @@ def page_reports() -> None:
     download_col1, download_col2 = st.columns(2)
     with download_col1:
         st.download_button(
-            "دانلود خلاصه‌ها (CSV)",
+            "⬇️ دانلود خلاصه‌ها (CSV)",
             data=df_sum.to_csv(index=False, encoding="utf-8-sig"),
             file_name="horus_summaries.csv",
             mime="text/csv",
         )
     with download_col2:
         st.download_button(
-            "دانلود خلاصه‌ها (JSON)",
+            "⬇️ دانلود خلاصه‌ها (JSON)",
             data=json.dumps(summaries, ensure_ascii=False, indent=2, default=str),
             file_name="horus_summaries.json",
             mime="application/json",
@@ -1418,7 +1495,7 @@ def page_uncertainty() -> None:
         use_container_width=True,
     )
 
-    if st.button("اجرای Monte Carlo", type="primary"):
+    if st.button("🎲 اجرای Monte Carlo", type="primary"):
         config = copy.deepcopy(base_config)
         config["simulation"]["duration_hours"] = int(duration_h)
         config["simulation"]["dt_minutes"] = int(dt_minutes)
@@ -1481,7 +1558,7 @@ def page_uncertainty() -> None:
         with dl1:
             if monte_carlo_to_csv_text is not None:
                 st.download_button(
-                    "دانلود نتایج Monte Carlo (CSV)",
+                    "⬇️ دانلود نتایج Monte Carlo (CSV)",
                     data=monte_carlo_to_csv_text(result),
                     file_name="monte_carlo.csv",
                     mime="text/csv",
@@ -1489,7 +1566,7 @@ def page_uncertainty() -> None:
         with dl2:
             if monte_carlo_to_json_text is not None:
                 st.download_button(
-                    "دانلود نتایج Monte Carlo (JSON)",
+                    "⬇️ دانلود نتایج Monte Carlo (JSON)",
                     data=monte_carlo_to_json_text(result),
                     file_name="monte_carlo.json",
                     mime="application/json",
@@ -1556,6 +1633,11 @@ def page_settings() -> None:
 def main() -> None:
     st.sidebar.title("❄️ HORUS AC Energy Management")
     st.sidebar.caption("داشبورد فارسی — اجرای محلی (ویندوز)")
+    st.sidebar.selectbox(
+        "🎨 حالت نمایش",
+        ["☀️ روز", "🌙 شب"],
+        key="theme_mode",
+    )
 
     tabs = [
         "داشبورد",
@@ -1585,6 +1667,18 @@ def main() -> None:
     st.sidebar.caption("نسخه: v0.1 — توسعه فعال")
     st.sidebar.caption(
         "⚠️ تمام خروجی‌ها شبیه‌سازی هستند مگر اینکه از داده‌های اندازه‌گذاری شده استفاده شود."
+    )
+
+    st.markdown(
+        '<div class="horus-banner">'
+        '<div class="horus-banner-title">'
+        "❄️🏠 ماژول شبیه‌سازی‌شده — علیرضا دستمالبافی ⚡📊"
+        "</div>"
+        '<div class="horus-banner-sub">'
+        "مدیریت انرژی کولر گازی HORUS • همه خروجی‌ها SIMULATED"
+        "</div>"
+        "</div>",
+        unsafe_allow_html=True,
     )
 
     if choice == "داشبورد":

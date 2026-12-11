@@ -76,3 +76,17 @@ def test_uncertainty_page_runs_monte_carlo() -> None:
     assert at.session_state["mc_result"]
     assert len(at.get("plotly_chart")) >= 1
     assert len(at.download_button) >= 2
+
+
+def test_author_header_and_night_theme_toggle() -> None:
+    at = AppTest.from_file(APP_PATH, default_timeout=90).run()
+    assert len(at.exception) == 0
+    markdown_values = [m.value for m in at.markdown]
+    assert any("علیرضا دستمالبافی" in value for value in markdown_values)
+    for widget in at.sidebar.selectbox:
+        if "حالت نمایش" in widget.label:
+            widget.set_value("🌙 شب")
+            break
+    at.run()
+    assert len(at.exception) == 0
+    assert any("#141A26" in m.value for m in at.markdown)
