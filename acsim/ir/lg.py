@@ -99,7 +99,7 @@ class LgAdapter:
 
     def parse(self, data: bytes) -> dict:
         raw = lg_bytes_to_raw(data)
-        parsed = {
+        parsed: dict[str, object] = {
             "valid_checksum": lg_valid_checksum(raw),
             "valid_signature": ((raw >> 20) & 0xFF) == LG_SIGNATURE,
             "is_off_command": raw == LG_OFF_COMMAND,

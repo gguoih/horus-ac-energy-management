@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 
@@ -174,11 +175,11 @@ def load_weather_csv(
             issues.append(f"ردیف {row_number}: تابش خورشیدی منفی است ({ghi}).")
             continue
 
-        timestamp = None
+        timestamp: datetime | None = None
         if "timestamp" in columns:
             raw_ts = row[columns["timestamp"]]
             try:
-                timestamp = pd.to_datetime(raw_ts).to_pydatetime()
+                timestamp = cast("datetime", pd.to_datetime(raw_ts).to_pydatetime())
             except (TypeError, ValueError):
                 timestamp = None
 
@@ -220,5 +221,5 @@ def load_weather_csv(
         )
 
     if all(record.timestamp is not None for record in records):
-        records.sort(key=lambda record: record.timestamp)
+        records.sort(key=lambda record: cast("datetime", record.timestamp))
     return records

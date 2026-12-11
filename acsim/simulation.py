@@ -109,8 +109,9 @@ def _weather_series(
         return [], [], []
     timestamps = [getattr(rec, "timestamp", None) for rec in selected]
     if all(ts is not None for ts in timestamps):
-        base = timestamps[0]
-        times = [(ts - base).total_seconds() / 3600.0 for ts in timestamps]
+        stamped = [ts for ts in timestamps if ts is not None]
+        base = stamped[0]
+        times = [(ts - base).total_seconds() / 3600.0 for ts in stamped]
     else:
         times = [float(j) for j in range(len(selected))]
     temps: list[float | None] = []
@@ -550,12 +551,21 @@ def compare_summaries(
     base_energy = _valid_nonnegative_energy(baseline.get("energy_kwh"))
     opt_energy = _valid_nonnegative_energy(optimized.get("energy_kwh"))
     energy_known = base_energy is not None and opt_energy is not None
-    savings_kwh = (base_energy - opt_energy) if energy_known else None
-    savings_pct = (
-        (savings_kwh / base_energy * 100.0)
-        if energy_known and base_energy > 0
-        else None
-    )
+    savings_kwh: float | None = None
+    savings_pct: float | None = None
+    costs: tuple[float, float, float, float] | None = None
+    if base_energy is not None and opt_energy is not None:
+        savings_kwh = base_energy - opt_energy
+        if base_energy > 0:
+            savings_pct = savings_kwh / base_energy * 100.0
+        if tariff_per_kwh is not None:
+            tariff = float(tariff_per_kwh)
+            costs = (
+                tariff,
+                base_energy * tariff,
+                opt_energy * tariff,
+                savings_kwh * tariff,
+            )
 
     result = {
         "evidence_level": "SIMULATED" if energy_known else "UNKNOWN",
@@ -586,11 +596,12 @@ def compare_summaries(
         "baseline_starts": int(baseline.get("compressor_starts", 0)),
         "optimized_starts": int(optimized.get("compressor_starts", 0)),
     }
-    if tariff_per_kwh is not None and energy_known:
-        result["tariff_per_kwh"] = float(tariff_per_kwh)
-        result["baseline_cost"] = base_energy * float(tariff_per_kwh)
-        result["optimized_cost"] = opt_energy * float(tariff_per_kwh)
-        result["cost_savings"] = savings_kwh * float(tariff_per_kwh)
+    if costs is not None:
+        tariff_value, baseline_cost, optimized_cost, cost_savings = costs
+        result["tariff_per_kwh"] = tariff_value
+        result["baseline_cost"] = baseline_cost
+        result["optimized_cost"] = optimized_cost
+        result["cost_savings"] = cost_savings
     return result
 
 

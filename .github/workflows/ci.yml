@@ -10,26 +10,29 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-      - name: Install dependencies
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          cache-dependency-glob: "uv.lock"
+      - name: Sync environment from lockfile
+        run: uv sync --locked --python ${{ matrix.python-version }}
+      - name: Lint and format check
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
-      - name: Lint
-        run: |
-          ruff check .
-          ruff format --check .
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Type check (pyright basic on acsim)
+        run: uv run pyright acsim
       - name: Compile check
-        run: python -m compileall -q acsim app.py main.py
+        run: uv run python -m compileall -q acsim app.py main.py
       - name: Test with coverage
-        run: pytest tests/ -q --cov=acsim --cov-report=term-missing --cov-report=xml
+        run: uv run python -m pytest tests/ -q --cov=acsim --cov-report=term-missing --cov-report=xml
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
         with:
@@ -40,15 +43,48 @@ jobs:
   smoke-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-          cache: pip
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          cache-dependency-glob: "uv.lock"
+      - name: Sync environment from lockfile
+        run: uv sync --locked
       - name: Smoke run (main scenarios)
-        run: python main.py
+        run: uv run python main.py
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          cache-dependency-glob: "uv.lock"
+      - name: Audit locked dependencies with pip-audit
+        run: |
+          uv export --locked --all-extras --group dev --no-hashes --format requirements-txt -o /tmp/req.txt
+          uvx pip-audit -r /tmp/req.txt
+
+  pages-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          cache-dependency-glob: "uv.lock"
+      - name: Sync environment from lockfile
+        run: uv sync --locked
+      - name: Build GitHub Pages app
+        run: |
+          uv run python scripts/build_pages.py
+          test -f webapp/index.html

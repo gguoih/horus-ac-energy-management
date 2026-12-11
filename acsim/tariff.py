@@ -61,7 +61,7 @@ class TariffPlan:
         for prev, cur in itertools.pairwise(ordered):
             if float(cur.start_hour) < float(prev.end_hour):
                 raise ValueError("نوارهای TOU نباید با هم هم‌پوشانی داشته باشند.")
-        self.tou_bands = ordered
+        self.tou_bands = tuple(ordered)
 
     def price_at(self, hour_of_day: float) -> float:
         if isinstance(hour_of_day, bool) or not isinstance(hour_of_day, (int, float)):

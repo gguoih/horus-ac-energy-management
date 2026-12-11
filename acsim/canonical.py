@@ -12,6 +12,7 @@ ESTIMATED (تخمین)، INFERRED (استنتاج‌شده).
 
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import TypeGuard
 
 from .core import AcCommand, AcStatus, AcType, RoomConfiguration
 
@@ -43,7 +44,7 @@ class VerificationStatus(str, Enum):
 BTU_PER_WATT = 3.41214
 
 
-def _is_number(value: object) -> bool:
+def _is_number(value: object) -> TypeGuard[float]:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 

@@ -123,7 +123,9 @@ def integrate_energy_kwh(
     dt_hours: float | Sequence[float],
 ) -> float:
     powers = [_non_negative_power(p) for p in power_w]
-    if isinstance(dt_hours, (int, float)) and not isinstance(dt_hours, bool):
+    if isinstance(dt_hours, bool):
+        raise TypeError("dt_hours نباید bool باشد.")
+    if isinstance(dt_hours, (int, float)):
         steps = [float(dt_hours)] * len(powers)
     else:
         steps = [_number(d, "dt_hours") for d in dt_hours]

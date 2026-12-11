@@ -7,23 +7,29 @@ name = "ac-energy-management"
 version = "0.1.0"
 description = "HORUS AC energy management: thermal simulation, HVAC control (PID/MPC), IR protocols, calibration"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
-    "pandas>=1.5",
-    "matplotlib>=3.8",
-    "plotly>=5.0",
-    "streamlit>=1.28",
-    "openpyxl>=3.0",
+    "pandas>=2.0,<4",
+    "matplotlib>=3.8,<4",
+    "plotly>=5.0,<8",
+    "streamlit>=1.50,<2",
+    "openpyxl>=3.0,<4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<10",
+    "pytest-cov>=5.0,<8",
+    "hypothesis>=6.100,<7",
+    "coverage>=7.5,<8",
+    "ruff>=0.17,<0.18",
+    "pyright>=1.1.380",
+    "pre-commit>=3.7,<5",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=7.0",
-    "pytest-cov>=4.0",
-    "hypothesis>=6.0",
-    "coverage>=7.0",
-    "ruff>=0.17",
-    "jupyterlab>=4.0",
+notebook = [
+    "jupyterlab>=4.0,<5",
 ]
 hardware = [
     "pyserial>=3.5",
@@ -31,15 +37,20 @@ hardware = [
     "esptool>=5.0",
 ]
 research = [
-    "numpy>=2.0",
-    "scipy>=1.18",
-    "CoolProp>=8.0",
-    "PsychroLib>=2.0",
+    "numpy>=2.0,<3",
+    "scipy>=1.18,<2",
+    "CoolProp>=8.0,<9",
+    "PsychroLib>=2.0,<3",
+    "pydantic>=2.0,<3",
+    "PyYAML>=6.0,<7",
 ]
+
+[tool.uv]
+package = false
 
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["ALL"]
@@ -102,6 +113,12 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.12"
+include = ["acsim"]
+reportMissingImports = "none"
 
 [tool.coverage.run]
 source = ["acsim"]

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import plotly.graph_objects as go
 
@@ -117,7 +118,7 @@ def build_room_figure(
     occupant_count = int(occupants)
 
     wall_t = 0.08
-    traces: list[go.BaseTraceType] = []
+    traces: list[Any] = []
 
     traces.append(
         _cuboid(

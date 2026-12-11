@@ -18,11 +18,9 @@ try:
     import psychrolib as psy
 
     PSYCHROLIB_AVAILABLE = True
+    psy.SetUnitSystem(psy.SI)
 except ImportError:
     PSYCHROLIB_AVAILABLE = False
-
-# واحد SI برای PsychroLib
-psy.SetUnitSystem(psy.SI)
 
 
 @dataclass
@@ -295,7 +293,7 @@ class EnhancedRoom:
         )
 
         # ۲. Bar Chronicleft (solar)
-        solar_gain_w = self._compute_solar_gain(weather, weather.timestamp and 0.0)
+        solar_gain_w = self._compute_solar_gain(weather, 0.0)
 
         # ۳. Bar influence (infiltration)
         infiltration_load_w = self._compute_infiltration_load(weather, dt_hours)

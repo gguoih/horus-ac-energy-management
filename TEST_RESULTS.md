@@ -12,6 +12,7 @@
 - `ruff format --check .`: ۱۱۳ فایل تمیز
 - `main.py`: موفق — ۵ سناریو در `results/` ذخیره شد
 - **حرفه‌ای‌سازی فاز ۰ (انجماد پایه، ۲۰۲۶-۱۲-۱۱):** همان نتایج روی `6956c21` بازراستی‌آزمایی شد (۳۴۸ passed، پوشش ۹۱٫۵۶٪، main.py پنج سناریو)؛ تگ `v0.1.0-baseline`؛ فضای آزاد دیسک C: برابر ۱۱٫۸۲GB؛ اصلاح ادعاهای لایسنس IRremoteESP8266 به LGPL-2.1 و بازسازی `SOURCE_REGISTRY.md` بخش ۹.
+- **حرفه‌ای‌سازی فاز ۱ (زنجیره ابزار uv، ۲۰۲۶-۱۲-۱۱):** مهاجرت به uv + `uv.lock` متعهد (۱۵۲ بسته)؛ `pyproject.toml` تنها منبع نسخه‌ها (سقف‌های تست‌شده، `requires-python>=3.12`، ruff target py312)؛ `[tool.uv] package=false`؛ گروه dev با pytest/hypothesis/ruff/pyright/pre-commit؛ `requirements*.txt` خروجی `uv export`؛ CI مدرن (checkout@v5/setup-python@v6/setup-uv@v6، ماتریس ۳٫۱۲/۳٫۱۳، jobهای security با pip-audit و pages-build) + Dependabot؛ pyright basic روی `acsim` به ۰ خطا رسید (رفع ۴۸ خطای یکتا شامل گارد PsychroLib که در sync تمیز به‌صورت واقعی آشکار شد)؛ محیط تمیز `uv sync --locked` (بدون extra پژوهشی) → **۳۴۸ passed، پوشش ۹۱٫۲۱٪، ruff/format تمیز، pyright ۰ خطا، pip-audit بدون آسیب‌پذیری، main.py خروجی عددی یکسان با baseline**.
 
 ## شمارش تست به‌تفکیک فایل
 

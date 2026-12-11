@@ -32,6 +32,12 @@
 | PsychroLib | 2.5.0 | محاسبات}rطوبت/فنر | فعال |
 | CoolProp | 8.1.0 | خواص ترمودینامیک | فعال |
 | hypothesis | 6.170.32 | تست پراپرتی-베ভس | فعال |
+| uv | 0.13.8 | مدیریت وابستگی و lockfile (`uv.lock`، ۱۵۲ بسته)؛ `pyproject.toml` تنها منبع نسخه‌ها از فاز ۱ | فعال |
+| pyright | 1.1.414 | تایپ‌چک basic روی `acsim/` (۰ خطا؛ `reportMissingImports=none` چون PsychroLib اختیاری است) | فعال |
+| pre-commit | 4.7.0 | هوک‌های ruff-check/ruff-format/uv-lock با نسخه پین‌شده (`.pre-commit-config.yaml`) | فعال |
+| pip-audit (uvx) | جاری CI | ممیزی امنیتی وابستگی‌های قفل‌شده؛ نتیجه فاز ۱: no known vulnerabilities | فعال در CI |
+
+تصمیم فاز ۱: `requires-python>=3.12` (چون `scipy>=1.18` پایتون ۳٫۱۱ را پشتیبانی نمی‌کند)؛ ماتریس CI برابر 3.12/3.13. فایل‌های `requirements*.txt` از این پس خروجی `uv export` از `uv.lock` هستند و دستی ویرایش نمی‌شوند.
 
 ## ۳. قوانین انتخاب ابزار
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from math import isfinite
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -344,9 +344,13 @@ class EPWParser:
     def get_hottest_day(self) -> pd.DataFrame:
         """استخراج روز گرم‌ترین سال بر اساس حداکثر دمای خشک"""
         df = self.to_dataframe()
-        daily_max = df["dry_bulb_c"].groupby(df.index.date).max()
+        index = cast("pd.DatetimeIndex", df.index)
+        daily_max = cast(
+            "pd.Series",
+            cast("pd.Series", df["dry_bulb_c"]).groupby(index.date).max(),
+        )
         hottest_date = daily_max.idxmax()
-        return df[df.index.date == hottest_date]
+        return cast("pd.DataFrame", df[index.date == hottest_date])
 
     def get_design_day(self, percentile: float = 0.4) -> pd.DataFrame:
         """
@@ -354,17 +358,19 @@ class EPWParser:
         percentile=0.4 یعنی روزی که ۰.۴٪ از ساعت‌های سال داغ‌تر از آن هستند.
         """
         df = self.to_dataframe()
-        temp_threshold = df["dry_bulb_c"].quantile(1 - percentile / 100)
-        above = df["dry_bulb_c"] >= temp_threshold
+        index = cast("pd.DatetimeIndex", df.index)
+        temps = cast("pd.Series", df["dry_bulb_c"])
+        temp_threshold = temps.quantile(1 - percentile / 100)
+        above = temps >= temp_threshold
         candidate_dates = sorted(
-            {date for date, keep in zip(df.index.date, above, strict=True) if keep}
+            {date for date, keep in zip(index.date, above, strict=True) if keep}
         )
         if len(candidate_dates) == 0:
             return self.get_hottest_day()
         # انتخاب روزی با بالاترین میانگین دمای روزانه بین روزهای کاندید
-        daily_mean = df["dry_bulb_c"].groupby(df.index.date).mean()
-        design_date = daily_mean[candidate_dates].idxmax()
-        return df[df.index.date == design_date]
+        daily_mean = cast("pd.Series", temps.groupby(index.date).mean())
+        design_date = cast("pd.Series", daily_mean[candidate_dates]).idxmax()
+        return cast("pd.DataFrame", df[index.date == design_date])
 
     def get_weekly_scenarios(self, weeks: int = 52) -> list[pd.DataFrame]:
         """تقسیم داده‌ها به سناریوهای هفتگی"""
@@ -380,6 +386,10 @@ class EPWParser:
     def get_statistics(self) -> dict[str, Any]:
         """آمار اقلیمی فایل EPW"""
         df = self.to_dataframe()
+        temps = cast("pd.Series", df["dry_bulb_c"])
+        humidity = cast("pd.Series", df["relative_humidity_pct"])
+        ghi = cast("pd.Series", df["ghi_wh_m2"])
+        wind = cast("pd.Series", df["wind_speed_ms"])
         return {
             "location": {
                 "city": self.header.location.city if self.header else "Unknown",
@@ -389,24 +399,24 @@ class EPWParser:
                 "elevation": self.header.location.elevation if self.header else 0.0,
             },
             "temperature": {
-                "min_c": float(df["dry_bulb_c"].min()),
-                "max_c": float(df["dry_bulb_c"].max()),
-                "mean_c": float(df["dry_bulb_c"].mean()),
-                "std_c": float(df["dry_bulb_c"].std()),
+                "min_c": float(temps.min()),
+                "max_c": float(temps.max()),
+                "mean_c": float(temps.mean()),
+                "std_c": float(cast("float", temps.std())),
             },
             "humidity": {
-                "min_pct": float(df["relative_humidity_pct"].min()),
-                "max_pct": float(df["relative_humidity_pct"].max()),
-                "mean_pct": float(df["relative_humidity_pct"].mean()),
+                "min_pct": float(humidity.min()),
+                "max_pct": float(humidity.max()),
+                "mean_pct": float(humidity.mean()),
             },
             "solar": {
-                "max_ghi_wh_m2": float(df["ghi_wh_m2"].max()),
-                "mean_ghi_wh_m2": float(df["ghi_wh_m2"].mean()),
-                "total_ghi_kwh_m2": float(df["ghi_wh_m2"].sum() / 1000),
+                "max_ghi_wh_m2": float(ghi.max()),
+                "mean_ghi_wh_m2": float(ghi.mean()),
+                "total_ghi_kwh_m2": float(cast("float", ghi.sum()) / 1000),
             },
             "wind": {
-                "max_ms": float(df["wind_speed_ms"].max()),
-                "mean_ms": float(df["wind_speed_ms"].mean()),
+                "max_ms": float(wind.max()),
+                "mean_ms": float(wind.mean()),
             },
             "records_count": len(df),
             "parse_errors": len(self._parse_errors),
@@ -415,8 +425,12 @@ class EPWParser:
     def get_hottest_month(self) -> str:
         """نام ماه گرم‌ترین سال"""
         df = self.to_dataframe()
-        monthly_mean = df["dry_bulb_c"].groupby(df.index.month).mean()
-        hottest_month = int(monthly_mean.idxmax())
+        index = cast("pd.DatetimeIndex", df.index)
+        monthly_mean = cast(
+            "pd.Series",
+            cast("pd.Series", df["dry_bulb_c"]).groupby(index.month).mean(),
+        )
+        hottest_month = int(cast("int", monthly_mean.idxmax()))
         month_names = {
             1: "january",
             2: "february",
