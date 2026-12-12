@@ -95,3 +95,27 @@ flowchart TB
 - موتور پایتون مرجع است؛ نسخه JS مرورگر عمداً ساده‌شده و با اعلان صریح است، نه جایگزین موتور.
 - برای دورثابت، خروجی کسری MPC میانگین duty-cycle درون گام زمانی است، نه مدولاسیون واقعی.
 - هیچ آداپتور ابری (Wi-Fi سازنده/IP‌محلی کولر) در دامنه محصول نیست مگر با داده و تأیید کاربر.
+
+## ۷. نگاشت دستورالعمل MASTER به ماژول‌های واقعی (Phase 1، 2026-12-12)
+
+برنامه حاکم: `.kilo/plans/1796749856040-master-directive-final-plan.md`؛ گزارش محیط:
+`SELF_AUDIT_REPORT.md`. نگاشت ۱۲ مؤلفه Directive به کد موجود (بدون بازنویسی موتور):
+
+| مؤلفه Directive | ماژول/دارایی واقعی | وضعیت |
+|-----------------|--------------------|-------|
+| 1. Real Data Repository | `compatibility/device_database.json` (۳۵ رکورد) + `SOURCE_REGISTRY.md` + EPWها در `weather/` | IN PROGRESS (Phase 2) |
+| 2. HVAC Physical Models | `acsim/air_conditioner/` (Fixed/Inverter + نقشه DOE-2/datasheet فاز ۴) | COMPLETED جزئی |
+| 3. Electrical Circuit Models | `acsim/electrical.py` + مدل‌های مدار در `docs/` (Phase 4 دستور) | IN PROGRESS |
+| 4. Refrigeration Cycle Models | `acsim/refrigerant.py` (CoolProp پشت فلگ) — خواص مبرد، نه چرخه کامل ترمودینامیکی؛ چرخه کامل NOT VERIFIED و خارج از دامنه عددی فعلی | PARTIAL |
+| 5. Building Thermal Models | `acsim/thermal/room_model.py` (1R1C + 2R2C opt-in) + `acsim/thermal/envelope.py` (ISO 6946) | COMPLETED جزئی |
+| 6. Weather Simulation | `acsim/weather/epw_parser.py` + `acsim/solar.py` (NOAA)؛ کراس‌چک pvlib SPA | COMPLETED جزئی (۵ شهر در Phase 5) |
+| 7. Energy Measurement | `acsim/simulation.py` خروجی‌های انرژی + `acsim/electrical.py`؛ اندازه‌گیری سخت‌افزاری BLOCKED | PARTIAL |
+| 8. Baseline Simulation | `main.py` پنج سناریو + سوئیت بنچمارک (Phase 6) | IN PROGRESS |
+| 9. Intelligent Optimization | `acsim/controllers.py` (Legacy/PID/MPC/Adaptive/Economizer) | IN PROGRESS (F5) |
+| 10. Inverter Control | `EnhancedInverterAC` + منحنی PLR/COP | COMPLETED جزئی |
+| 11. Experimental Validation | `acsim/calibration.py` (G14) + `acsim/uncertainty.py` + کراس‌چک EnergyPlus (dev-only) | IN PROGRESS |
+| 12. Dashboard & Reporting | `app.py` (۹ تب Streamlit) + `webapp/` (GitHub Pages زنده) | COMPLETED جزئی |
+
+قرارداد داده بین لایه‌ها همان `LabState.to_config()` ← `simulation.run_case` است؛
+هیچ مؤلفه جدیدی خارج از این قرارداد وارد موتور نمی‌شود. مرز ایمنی همچنان IR-only است
+(اصل ۴ همین سند) و EnergyPlus فقط ابزار توسعه می‌ماند، هرگز runtime.
