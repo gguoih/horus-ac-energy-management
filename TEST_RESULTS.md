@@ -117,3 +117,15 @@ MPC دورثابت (baseline) ‏۲۱٫۳۰۲ kWh با شاخص آسایش ۰٫�
 | کل سوئیت | **400 passed، 1 skipped (EnergyPlus بدون باینری)، 5 subtests passed**؛ coverage ‏**91.20%** |
 | lint/type | ruff check + format تمیز (132 فایل)؛ pyright ‏0 خطا |
 | `main.py` | اعداد دقیقاً یکسان با baseline پیش از تغییر (Legacy ثابت baseline ‏22.480 kWh، PID+Eco ثابت baseline ‏23.731 kWh، اینورتر baseline ‏33.366 kWh) — پیش‌فرض kashan حفظ شد |
+
+## مرحله R6 — سیم‌کشی DNI/DHI production و بنچمارک مبنا (2026-12-13)
+
+| مورد | نتیجه |
+|----|-------|
+| سیم‌کشی تابش | `acsim/simulation.py`: سری آب‌وهوا (timestamp، DNI، DHI، رطوبت، شبنم، فشار، باد) به `WeatherConditions` و `Room.step_with_weather` پاس داده می‌شود؛ پروجکشن زاویه تابش در production فعال است. رکوردهای فقط-GHI (CSV) مسیر legacy را حفظ می‌کنند؛ opt-out با `use_solar_incidence=False` در کانفیگ و LabState |
+| پارامترهای خورشیدی | `window_area_m2`/`window_orientation`/`shading_coefficient`/`latitude_deg`/`longitude_deg` از کانفیگ اتاق (config.json صریح: 4m² جنوبی، کاشان)؛ LabState همین فیلدها را با اعتبارسنجی و رفت‌وبرگشت حمل می‌کند |
+| دروازه EnergyPlus | باینری 26.2.0 (SHA-256 zip برابر ‏15AB6988…4461E7، تطبیق با ثبت قبلی) با همان IDF/EPW کاشان دوباره اجرا شد: **MAE=2.338°C**، RMSE=2.458، max=4.037 (144h) — بدون بدترشدن نسبت به 2.338. باگ harness (انتخاب الفبایی EPW اهواز پس از فاز ۵) اصلاح و مسیر کاشان صریح شد |
+| بنچمارک | `scripts/run_benchmarks.py`: هفته گرم هر ۶ پروفایل + هفته کانونیکال کاشان (اندیس 4704) × Legacy/PID × ثابت/اینورتر + ۹ خانواده فاز ۲ در اقلیم کانونیکال = **۳۷ کیس**؛ خروجی `docs/BENCHMARK_RESULTS.md` و `results/benchmarks/benchmarks.json`؛ TEKNOKIT با انرژی `UNKNOWN`؛ هزینه خانگی بالاتر از جدول زیر الگو تهی (فاز 5c) |
+| `main.py` | تغییر عددی عمدی و مستند (جدول قبل/بعد در BENCHMARK_RESULTS.md): Legacy ثابت baseline ‏22.480→22.471 kWh، PID+Eco ثابت baseline ‏23.731→23.927 kWh، MPC اینورتر baseline ‏31.386→31.576 kWh — همه `SIMULATED` |
+| تست‌های جدید | `tests/test_benchmarks_r6.py` (۱۰ تست: برابری step_with_weather با EnhancedRoom، فعال‌بودن timestamp/DNI در production، opt-out، fallback فقط-GHI، رفت‌وبرگشت LabState، KPI پیک ۱۵دقیقه‌ای، انتخاب هفته گرم، عدم برون‌یابی هزینه، بازتولیدپذیری رانر، رگرسیون پرش سال TMYx در محور زمان) |
+| محدودیت ثبت‌شده | تفسیر UTC برای timestampهای naive EPW در NOAA (D-R6-TZ)؛ اثر اصلاح منطقه زمانی +0.071°C بر MAE اندازه‌گیری شد و اعمال نشد |

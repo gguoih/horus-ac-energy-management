@@ -33,8 +33,11 @@
 - شاهد پذیرش: کراس‌چک EnergyPlus 26.2 هفته اول ژوئیه کاشان، 144 ساعت:
   MAE ‏5.605→**2.338 °C** (`docs/ENERGYPLUS_CROSSCHECK.md`). اختلاف باقی‌مانده عمدتاً
   از UA کل متفاوت (EP ≈136 در برابر 180) و کف زمین در EP است — `UNKNOWN` بیشتر نمی‌شود.
-- دامنه: مسیر `simulation.py` هنوز GHI تجمیعی از wrapper سازگاری می‌گیرد؛ اعداد
-  `main.py` در این فاز عمداً ثابت ماندند (D-SOLAR). سیم‌کشی DNI/DHI در Phase 6.
+- دامنه (به‌روزرسانی R6، 2026-12-13): مسیر `simulation.py` اکنون DNI/DHI و
+  timestamp واقعی رکوردهای EPW را به `EnhancedRoom` می‌رساند و اعداد
+  `main.py` عمداً تغییر کردند (جدول قبل/بعد: `docs/BENCHMARK_RESULTS.md`،
+  تصمیم D-R6-SOLAR). رکوردهای فقط-GHI مسیر legacy را حفظ می‌کنند. محدودیت
+  منطقه زمانی timestampهای EPW در DECISION_LOG (D-R6-TZ) ثبت است.
 
 ## ۴. کولر — دورثابت و اینورتر با نقشه عملکرد
 

@@ -10,7 +10,7 @@ import bisect
 import csv
 import json
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from .air_conditioner import (
@@ -33,7 +33,7 @@ from .core import (
     RoomConfiguration,
     UniversalCore,
 )
-from .thermal import Room, synthetic_outdoor_temperature
+from .thermal import Room, WeatherConditions, synthetic_outdoor_temperature
 from .weather import load_weather_by_profile
 
 
@@ -95,32 +95,100 @@ def _valid_weather_number(value: object) -> float | None:
 
 def _weather_series(
     weather_records: list | None, epw_start_index: int
-) -> tuple[list[float], list[float | None], list[float]]:
-    """سری زمانی (ساعت سپری‌شده، دما، تابش) برای نگاه زمانی آب‌وهوا.
+) -> tuple[
+    list[float],
+    list[float | None],
+    list[float],
+    list[float | None],
+    list[float | None],
+    list[float | None],
+    list[float | None],
+    list[float | None],
+    list[float | None],
+    list[datetime | None],
+]:
+    """سری زمانی آب‌وهوا برای نگاه زمانی موتور.
 
+    برمی‌گرداند: (زمان سپری‌شده، دمای خشک، GHI، DNI، DHI، رطوبت نسبی،
+    نقطه شبنم، فشار، سرعت باد، timestamp رکوردها). مقادیر تابش/رطوبت
+    ناموجود با ``None`` مشخص می‌شوند تا مسیر تولید بتواند بین رکورد
+    دارای DNI/DHI واقعی (EPW) و رکورد فقط-GHI (CSV) تمایز بگذارد.
     اگر رکوردها timestamp داشته باشند زمان از همان ساخته می‌شود؛
     در غیر این صورت فرض می‌شود هر رکورد یک ساعت است (EPW ساعتی).
     ``epw_start_index`` آفست رکوردی ابتدای بازه است.
     """
+    empty: tuple[
+        list[float],
+        list[float | None],
+        list[float],
+        list[float | None],
+        list[float | None],
+        list[float | None],
+        list[float | None],
+        list[float | None],
+        list[float | None],
+        list[datetime | None],
+    ] = ([], [], [], [], [], [], [], [], [], [])
     if not weather_records:
-        return [], [], []
+        return empty
     selected = list(weather_records)[epw_start_index:]
     if not selected:
-        return [], [], []
-    timestamps = [getattr(rec, "timestamp", None) for rec in selected]
+        return empty
+    timestamps: list[datetime | None] = []
+    for rec in selected:
+        ts = getattr(rec, "timestamp", None)
+        timestamps.append(ts if isinstance(ts, datetime) else None)
     if all(ts is not None for ts in timestamps):
         stamped = [ts for ts in timestamps if ts is not None]
         base = stamped[0]
-        times = [(ts - base).total_seconds() / 3600.0 for ts in stamped]
+        diffs = [(ts - base).total_seconds() / 3600.0 for ts in stamped]
+        strictly_increasing = all(diffs[i] > diffs[i - 1] for i in range(1, len(diffs)))
+        if strictly_increasing:
+            times = diffs
+        else:
+            # TMYx files concatenate months from different years, so
+            # calendar timestamps jump backwards at month boundaries.
+            # The records are still consecutive hourly steps of a
+            # typical year; use record-index spacing (1 h per record).
+            times = [float(j) for j in range(len(selected))]
     else:
         times = [float(j) for j in range(len(selected))]
     temps: list[float | None] = []
     ghi_values: list[float] = []
+    dni_values: list[float | None] = []
+    dhi_values: list[float | None] = []
+    rh_values: list[float | None] = []
+    dew_values: list[float | None] = []
+    pressure_values: list[float | None] = []
+    wind_values: list[float | None] = []
     for rec in selected:
         temps.append(_valid_weather_number(getattr(rec, "dry_bulb_c", None)))
         ghi = _valid_weather_number(getattr(rec, "ghi_wh_m2", 0.0))
         ghi_values.append(max(0.0, ghi) if ghi is not None else 0.0)
-    return times, temps, ghi_values
+        dni = _valid_weather_number(getattr(rec, "dni_wh_m2", None))
+        dni_values.append(max(0.0, dni) if dni is not None else None)
+        dhi = _valid_weather_number(getattr(rec, "dhi_wh_m2", None))
+        dhi_values.append(max(0.0, dhi) if dhi is not None else None)
+        rh_values.append(
+            _valid_weather_number(getattr(rec, "relative_humidity_pct", None))
+        )
+        dew_values.append(_valid_weather_number(getattr(rec, "dew_point_c", None)))
+        pressure_values.append(
+            _valid_weather_number(getattr(rec, "atmospheric_pressure_pa", None))
+        )
+        wind_values.append(_valid_weather_number(getattr(rec, "wind_speed_ms", None)))
+    return (
+        times,
+        temps,
+        ghi_values,
+        dni_values,
+        dhi_values,
+        rh_values,
+        dew_values,
+        pressure_values,
+        wind_values,
+        timestamps,
+    )
 
 
 def _interp_series(
@@ -170,9 +238,24 @@ def run_case(
     step_seconds = build_step_schedule(sim["duration_hours"], sim["dt_minutes"])
     steps = len(step_seconds)
     total_hours = sum(step_seconds) / 3600.0
-    weather_times, weather_temps, weather_ghi = _weather_series(
-        weather_records, int(epw_start_index)
+    (
+        weather_times,
+        weather_temps,
+        weather_ghi,
+        weather_dni,
+        weather_dhi,
+        weather_rh,
+        weather_dew,
+        weather_pressure,
+        weather_wind,
+        weather_timestamps,
+    ) = _weather_series(weather_records, int(epw_start_index))
+    has_direct_radiation = any(v is not None for v in weather_dni) or any(
+        v is not None for v in weather_dhi
     )
+    weather_base_ts: datetime | None = None
+    if weather_timestamps and all(ts is not None for ts in weather_timestamps):
+        weather_base_ts = weather_timestamps[0]
 
     if strategy not in ("baseline", "scheduled", "adaptive"):
         raise ValueError(f"Unknown strategy: {strategy}")
@@ -185,6 +268,12 @@ def run_case(
         or room_cfg.get("thermal_model") == "2r2c",
         wall_capacity_wh_per_k=float(room_cfg.get("wall_capacity_wh_per_k", 3375.0)),
         wall_coupling_factor=float(room_cfg.get("wall_coupling_factor", 2.0)),
+        window_area_m2=float(room_cfg.get("window_area_m2", 4.0)),
+        window_orientation=str(room_cfg.get("window_orientation", "south")),
+        window_shading_coeff=float(room_cfg.get("shading_coefficient", 0.7)),
+        use_solar_incidence=bool(room_cfg.get("use_solar_incidence", True)),
+        latitude_deg=float(room_cfg.get("latitude_deg", 33.9667)),
+        longitude_deg=float(room_cfg.get("longitude_deg", 51.4801)),
     )
 
     pm = ACPerformanceMap()
@@ -347,13 +436,67 @@ def run_case(
         # --- Weather / solar ---
         outdoor = _interp_series(weather_times, weather_temps, hour)
         weather_source = "record" if outdoor is not None else "synthetic"
+        step_weather: WeatherConditions | None = None
+        ghi_value: float | None = None
+        dni_value: float | None = None
+        dhi_value: float | None = None
         if outdoor is not None:
             ghi = (
                 _interp_series(weather_times, [float(v) for v in weather_ghi], hour)
                 or 0.0
             )
-            solar_scale = room_cfg["solar_gain_w_peak"] / 1000.0
-            solar = max(0.0, ghi) * solar_scale
+            ghi_value = ghi
+            if has_direct_radiation:
+                dni_value = (
+                    _interp_series(
+                        weather_times,
+                        [float(v) if v is not None else 0.0 for v in weather_dni],
+                        hour,
+                    )
+                    or 0.0
+                )
+                dhi_value = (
+                    _interp_series(
+                        weather_times,
+                        [float(v) if v is not None else 0.0 for v in weather_dhi],
+                        hour,
+                    )
+                    or 0.0
+                )
+                rh_value = _interp_series(weather_times, weather_rh, hour)
+                dew_value = _interp_series(weather_times, weather_dew, hour)
+                pressure_value = _interp_series(weather_times, weather_pressure, hour)
+                wind_value = _interp_series(weather_times, weather_wind, hour)
+                step_ts = (
+                    (weather_base_ts + timedelta(hours=hour)).isoformat()
+                    if weather_base_ts is not None
+                    else "compat"
+                )
+                step_weather = WeatherConditions(
+                    outdoor_dry_bulb_c=outdoor,
+                    outdoor_wet_bulb_c=outdoor - 5.0,
+                    outdoor_relative_humidity_pct=(
+                        rh_value if rh_value is not None else 50.0
+                    ),
+                    outdoor_dew_point_c=(
+                        dew_value if dew_value is not None else outdoor - 10.0
+                    ),
+                    atmospheric_pressure_pa=(
+                        pressure_value
+                        if pressure_value is not None and pressure_value > 0
+                        else 101325.0
+                    ),
+                    dni_wh_m2=dni_value,
+                    dhi_wh_m2=dhi_value,
+                    ghi_wh_m2=ghi,
+                    wind_speed_ms=wind_value if wind_value is not None else 1.0,
+                    wind_direction_deg=180.0,
+                    timestamp=step_ts,
+                )
+                solar = max(0.0, ghi) * (room_cfg["solar_gain_w_peak"] / 1000.0)
+            else:
+                solar_scale = room_cfg["solar_gain_w_peak"] / 1000.0
+                solar = max(0.0, ghi) * solar_scale
         else:
             outdoor = synthetic_outdoor_temperature(
                 hour,
@@ -442,7 +585,11 @@ def run_case(
 
         compressor_was_on = compressor_is_on
 
-        room.step(outdoor, internal, solar, total_cooling_w, dt_h)
+        if step_weather is not None:
+            room.step_with_weather(step_weather, internal, total_cooling_w, dt_h)
+        else:
+            room.step(outdoor, internal, solar, total_cooling_w, dt_h)
+        solar_gain_w = room.last_solar_gain_w
 
         indoor = room.indoor_c
         energy_kwh += power_w * dt_h / 1000.0
@@ -457,7 +604,7 @@ def run_case(
             indoor_rh_pct=indoor_rh_pct,
             outdoor_temp_c=outdoor,
             outdoor_rh_pct=50.0,
-            solar_ghi_wh_m2=solar,
+            solar_ghi_wh_m2=ghi_value if ghi_value is not None else solar,
             timestamp=timestamp,
         )
         comfort: ComfortResult = core.compute_comfort()
@@ -490,6 +637,10 @@ def run_case(
                 "dt_h": round(dt_h, 10),
                 "weather_source": weather_source,
                 "outdoor_c": outdoor,
+                "ghi_wh_m2": ghi_value,
+                "dni_wh_m2": dni_value,
+                "dhi_wh_m2": dhi_value,
+                "solar_gain_w": round(solar_gain_w, 4),
                 "indoor_c": indoor,
                 "setpoint_c": setpoint,
                 "occupied": int(occupied),

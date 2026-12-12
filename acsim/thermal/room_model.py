@@ -560,7 +560,17 @@ class Room:
         use_2r2c: bool = False,
         wall_capacity_wh_per_k: float = 3375.0,
         wall_coupling_factor: float = 2.0,
+        window_area_m2: float = 4.0,
+        window_orientation: str = "south",
+        window_shading_coeff: float = 0.7,
+        use_solar_incidence: bool = True,
+        latitude_deg: float = 33.9667,
+        longitude_deg: float = 51.4801,
     ):
+        if window_area_m2 < 0:
+            raise ValueError("window_area_m2 must be non-negative.")
+        if not 0.0 <= window_shading_coeff <= 1.0:
+            raise ValueError("window_shading_coeff must be within [0, 1].")
         self._enhanced = EnhancedRoom(
             params=RoomParameters(
                 ua_w_per_k=ua_w_per_k,
@@ -568,12 +578,19 @@ class Room:
                 use_2r2c=use_2r2c,
                 wall_capacity_wh_per_k=wall_capacity_wh_per_k,
                 wall_coupling_factor=wall_coupling_factor,
+                window_area_m2=window_area_m2,
+                window_orientation=window_orientation,
+                window_shading_coeff=window_shading_coeff,
+                use_solar_incidence=use_solar_incidence,
+                latitude_deg=latitude_deg,
+                longitude_deg=longitude_deg,
             ),
             initial_indoor_c=indoor_c,
         )
         self.ua_w_per_k = ua_w_per_k
         self.thermal_capacity_wh_per_k = thermal_capacity_wh_per_k
         self.indoor_c = indoor_c
+        self.last_solar_gain_w = 0.0
 
     def step(
         self,
@@ -610,7 +627,32 @@ class Room:
         )
 
         self.indoor_c = result.indoor_dry_bulb_c
+        self.last_solar_gain_w = result.solar_gain_w
         return self.indoor_c
+
+    def step_with_weather(
+        self,
+        weather: WeatherConditions,
+        internal_gain_w: float,
+        cooling_w: float,
+        dt_hours: float,
+    ) -> ThermalStepResult:
+        """Step the enhanced room with an explicit weather object (R6).
+
+        Used by the production simulation when records carry real
+        DNI/DHI/timestamps, so solar-incidence projection engages
+        exactly as in the EnergyPlus cross-check harness.
+        """
+        result = self._enhanced.step(
+            weather=weather,
+            cooling_w=cooling_w,
+            dt_hours=dt_hours,
+            occupied=False,
+            internal_gain_override_w=internal_gain_w,
+        )
+        self.indoor_c = result.indoor_dry_bulb_c
+        self.last_solar_gain_w = result.solar_gain_w
+        return result
 
 
 def synthetic_outdoor_temperature(

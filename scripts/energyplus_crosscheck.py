@@ -50,10 +50,12 @@ def _find_energyplus() -> str | None:
 
 
 def _find_epw() -> Path:
-    candidates = sorted((REPO_ROOT / "weather").rglob("*.epw"))
-    if not candidates:
-        raise FileNotFoundError("no .epw file under weather/")
-    return candidates[0]
+    # Explicit Kashan TMYx from the registry (Phase 5 added five more
+    # cities; alphabetical-first glob would silently pick Ahvaz).
+    sys.path.insert(0, str(REPO_ROOT))
+    from acsim.weather.epw_parser import WEATHER_PROFILES
+
+    return REPO_ROOT / WEATHER_PROFILES["kashan"].relative_path
 
 
 def _acsim_series() -> list[float]:
@@ -173,12 +175,19 @@ def main() -> int:
         f"- ساعات مقایسه (پس از ۲۴h گرم‌آغاز): {int(metrics['hours'])}\n\n"
         "سطح شواهد: REFERENCE_DATA (مدل مرجع) در برابر SIMULATED (مدل HORUS)؛ "
         "هیچ‌کدام اندازه‌گیری میدانی نیستند.\n\n"
-        "تفسیر (Phase 4): اختلاف عمدتاً از بار خورشیدی است — مدل HORUS "
-        "بار پنجره را متناسب با DNI با ضریب جهت می‌گیرد و زاویه تابش روی "
-        "صفحه عمودی جنوبی را اعمال نمی‌کند، درحالی‌که EnergyPlus پروجکشن "
-        "واقعی زاویه تابش را دارد؛ در هفته اول ژوئیه کاشان مدل HORUS "
-        "گرم‌تر می‌ماند. این اختلاف، نقص مستند مدل است و ادعای اعتبارسنجی "
-        "میدانی محسوب نمی‌شود.\n",
+        "تفسیر: پروجکشن زاویه تابش روی صفحه پنجره با موقعیت خورشید NOAA "
+        "در هر دو مسیر (کراس‌چک و production پس از R6) فعال است. اختلاف "
+        "باقی‌مانده عمدتاً از تفاوت UA کل (EP ≈136 در برابر HORUS 180 "
+        "W/K)، کف روی زمین 18°C در EP و ضرایب پخشی/سایه‌بان است؛ این "
+        "اختلاف، نقص مستند مدل است و ادعای اعتبارسنجی میدانی محسوب "
+        "نمی‌شود.\n\n"
+        "دروازه R6 (2026-12-13): پس از سیم‌کشی DNI/DHI/timestamp واقعی "
+        "به مسیر production، MAE نباید از 2.338°C بدتر شود. باینری "
+        "EnergyPlus 26.2.0 (SHA-256 فایل zip: "
+        "15AB6988…4461E7) با همان IDF و EPW کاشان دوباره اجرا شد.\n"
+        "محدودیت شناخته‌شده: timestamp رکوردهای EPW در مسیر NOAA بدون "
+        "منطقه زمانی naive و به‌صورت UTC تفسیر می‌شود (DECISION_LOG: "
+        "D-R6-TZ؛ اثر اصلاح آن +0.071°C بر MAE اندازه‌گیری شد).\n",
         encoding="utf-8",
     )
     return 0

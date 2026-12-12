@@ -54,6 +54,9 @@ results/*.csv
 results/*.json
 results/*.png
 results/energyplus_xcheck/
+!results/benchmarks/
+results/benchmarks/*
+!results/benchmarks/*.json
 reports/*.md
 .reports/
 .pytest_cache/

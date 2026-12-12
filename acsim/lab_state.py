@@ -49,6 +49,8 @@ _NUMERIC_FIELDS = (
     "wall_thickness_cm",
     "window_count",
     "window_area_m2",
+    "latitude_deg",
+    "longitude_deg",
     "shading_coefficient",
     "infiltration_ach",
     "occupants",
@@ -70,7 +72,13 @@ _NUMERIC_FIELDS = (
     "tariff_per_kwh",
 )
 
-_BOOL_FIELDS = ("doors_open", "ventilation_on", "use_economizer", "power_unknown")
+_BOOL_FIELDS = (
+    "doors_open",
+    "ventilation_on",
+    "use_economizer",
+    "power_unknown",
+    "use_solar_incidence",
+)
 
 
 @dataclass
@@ -102,6 +110,9 @@ class LabState:
     window_area_m2: float = 2.0
     window_orientation: str = "south"
     window_glass_type: str = "single"
+    use_solar_incidence: bool = True
+    latitude_deg: float = 33.9667
+    longitude_deg: float = 51.4801
     shading_coefficient: float = 0.7
     infiltration_ach: float = 0.5
     occupants: int = 2
@@ -183,6 +194,16 @@ class LabState:
             "shading_coefficient",
             0 <= vals.get("shading_coefficient", -1) <= 1,
             "shading_coefficient باید بین ۰ و ۱ باشد.",
+        )
+        chk(
+            "latitude_deg",
+            -90 <= vals.get("latitude_deg", 999) <= 90,
+            "latitude_deg باید بین -۹۰ و ۹۰ باشد.",
+        )
+        chk(
+            "longitude_deg",
+            -180 <= vals.get("longitude_deg", 999) <= 180,
+            "longitude_deg باید بین -۱۸۰ و ۱۸۰ باشد.",
         )
         chk(
             "infiltration_ach",
@@ -367,6 +388,9 @@ class LabState:
                 "window_area_m2": self.window_area_m2,
                 "window_orientation": self.window_orientation,
                 "window_glass_type": self.window_glass_type,
+                "use_solar_incidence": self.use_solar_incidence,
+                "latitude_deg": self.latitude_deg,
+                "longitude_deg": self.longitude_deg,
                 "shading_coefficient": self.shading_coefficient,
                 "infiltration_ach": self.infiltration_ach,
                 "occupants": self.occupants,
@@ -445,6 +469,9 @@ class LabState:
             window_area_m2=room.get("window_area_m2", 2.0),
             window_orientation=room.get("window_orientation", "south"),
             window_glass_type=room.get("window_glass_type", "single"),
+            use_solar_incidence=bool(room.get("use_solar_incidence", True)),
+            latitude_deg=room.get("latitude_deg", 33.9667),
+            longitude_deg=room.get("longitude_deg", 51.4801),
             shading_coefficient=room.get("shading_coefficient", 0.7),
             infiltration_ach=room.get("infiltration_ach", 0.5),
             occupants=room.get("occupants", 2),

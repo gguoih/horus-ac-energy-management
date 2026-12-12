@@ -1,0 +1,164 @@
+{
+  "rows": [
+    {
+      "label": "Legacy",
+      "ac_kind": "fixed_speed",
+      "strategy": "baseline",
+      "before_kwh": 22.48,
+      "after_kwh": 22.471,
+      "delta_kwh": -0.009
+    },
+    {
+      "label": "Legacy",
+      "ac_kind": "fixed_speed",
+      "strategy": "scheduled",
+      "before_kwh": 22.034,
+      "after_kwh": 21.492,
+      "delta_kwh": -0.542
+    },
+    {
+      "label": "Legacy",
+      "ac_kind": "inverter",
+      "strategy": "baseline",
+      "before_kwh": 24.93,
+      "after_kwh": 25.158,
+      "delta_kwh": 0.228
+    },
+    {
+      "label": "Legacy",
+      "ac_kind": "inverter",
+      "strategy": "scheduled",
+      "before_kwh": 23.472,
+      "after_kwh": 23.68,
+      "delta_kwh": 0.208
+    },
+    {
+      "label": "PID",
+      "ac_kind": "fixed_speed",
+      "strategy": "baseline",
+      "before_kwh": 23.731,
+      "after_kwh": 23.927,
+      "delta_kwh": 0.196
+    },
+    {
+      "label": "PID",
+      "ac_kind": "fixed_speed",
+      "strategy": "scheduled",
+      "before_kwh": 22.926,
+      "after_kwh": 23.123,
+      "delta_kwh": 0.197
+    },
+    {
+      "label": "PID",
+      "ac_kind": "inverter",
+      "strategy": "baseline",
+      "before_kwh": 33.366,
+      "after_kwh": 33.646,
+      "delta_kwh": 0.28
+    },
+    {
+      "label": "PID",
+      "ac_kind": "inverter",
+      "strategy": "scheduled",
+      "before_kwh": 32.067,
+      "after_kwh": 32.482,
+      "delta_kwh": 0.415
+    },
+    {
+      "label": "MPC",
+      "ac_kind": "fixed_speed",
+      "strategy": "baseline",
+      "before_kwh": 22.201,
+      "after_kwh": 22.367,
+      "delta_kwh": 0.166
+    },
+    {
+      "label": "MPC",
+      "ac_kind": "fixed_speed",
+      "strategy": "scheduled",
+      "before_kwh": 21.029,
+      "after_kwh": 21.204,
+      "delta_kwh": 0.175
+    },
+    {
+      "label": "MPC",
+      "ac_kind": "inverter",
+      "strategy": "baseline",
+      "before_kwh": 31.386,
+      "after_kwh": 31.576,
+      "delta_kwh": 0.19
+    },
+    {
+      "label": "MPC",
+      "ac_kind": "inverter",
+      "strategy": "scheduled",
+      "before_kwh": 29.821,
+      "after_kwh": 30.0,
+      "delta_kwh": 0.179
+    },
+    {
+      "label": "Legacy+Eco",
+      "ac_kind": "fixed_speed",
+      "strategy": "baseline",
+      "before_kwh": 22.48,
+      "after_kwh": 22.471,
+      "delta_kwh": -0.009
+    },
+    {
+      "label": "Legacy+Eco",
+      "ac_kind": "fixed_speed",
+      "strategy": "scheduled",
+      "before_kwh": 22.034,
+      "after_kwh": 21.492,
+      "delta_kwh": -0.542
+    },
+    {
+      "label": "Legacy+Eco",
+      "ac_kind": "inverter",
+      "strategy": "baseline",
+      "before_kwh": 24.93,
+      "after_kwh": 25.158,
+      "delta_kwh": 0.228
+    },
+    {
+      "label": "Legacy+Eco",
+      "ac_kind": "inverter",
+      "strategy": "scheduled",
+      "before_kwh": 23.472,
+      "after_kwh": 23.68,
+      "delta_kwh": 0.208
+    },
+    {
+      "label": "PID+Eco",
+      "ac_kind": "fixed_speed",
+      "strategy": "baseline",
+      "before_kwh": 23.731,
+      "after_kwh": 23.927,
+      "delta_kwh": 0.196
+    },
+    {
+      "label": "PID+Eco",
+      "ac_kind": "fixed_speed",
+      "strategy": "scheduled",
+      "before_kwh": 22.926,
+      "after_kwh": 23.123,
+      "delta_kwh": 0.197
+    },
+    {
+      "label": "PID+Eco",
+      "ac_kind": "inverter",
+      "strategy": "baseline",
+      "before_kwh": 33.366,
+      "after_kwh": 33.646,
+      "delta_kwh": 0.28
+    },
+    {
+      "label": "PID+Eco",
+      "ac_kind": "inverter",
+      "strategy": "scheduled",
+      "before_kwh": 32.067,
+      "after_kwh": 32.482,
+      "delta_kwh": 0.415
+    }
+  ]
+}

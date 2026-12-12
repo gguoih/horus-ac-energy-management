@@ -9,7 +9,13 @@
                  "thermal_capacity_wh_per_k":  4500.0,
                  "internal_gain_w_occupied":  350.0,
                  "internal_gain_w_unoccupied":  80.0,
-                 "solar_gain_w_peak":  650.0
+                 "solar_gain_w_peak":  650.0,
+                 "window_area_m2":  4.0,
+                 "window_orientation":  "south",
+                 "shading_coefficient":  0.7,
+                 "use_solar_incidence":  true,
+                 "latitude_deg":  33.9667,
+                 "longitude_deg":  51.4801
              },
     "weather":  {
                     "mean_outdoor_c":  36.0,
