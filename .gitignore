@@ -53,6 +53,7 @@ data/
 results/*.csv
 results/*.json
 results/*.png
+results/energyplus_xcheck/
 reports/*.md
 .reports/
 .pytest_cache/

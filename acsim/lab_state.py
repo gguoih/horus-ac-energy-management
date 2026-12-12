@@ -12,10 +12,14 @@ import math
 from dataclasses import asdict, dataclass, fields
 from typing import Any
 
+from acsim.thermal.envelope import derive_ua_w_per_k
+
 PARAMETER_EVIDENCE = "ASSUMED"
 AC_KINDS = ("fixed_speed", "inverter")
 STRATEGIES = ("baseline", "scheduled", "adaptive")
 CONTROLLER_TYPES = ("legacy", "pid", "mpc")
+THERMAL_MODELS = ("1r1c", "2r2c")
+UA_DERIVATIONS = ("direct", "iso6946")
 MPC_EVIDENCE_LABEL = "ASSUMED - uncalibrated MPC weights"
 
 _NUMERIC_FIELDS = (
@@ -26,6 +30,8 @@ _NUMERIC_FIELDS = (
     "occupied_end_hour",
     "ua_w_per_k",
     "thermal_capacity_wh_per_k",
+    "wall_capacity_wh_per_k",
+    "wall_coupling_factor",
     "internal_gain_w_occupied",
     "internal_gain_w_unoccupied",
     "solar_gain_w_peak",
@@ -69,6 +75,10 @@ class LabState:
     occupied_start_hour: float = 8.0
     occupied_end_hour: float = 23.0
     ua_w_per_k: float = 180.0
+    ua_derivation: str = "direct"
+    thermal_model: str = "1r1c"
+    wall_capacity_wh_per_k: float = 3375.0
+    wall_coupling_factor: float = 2.0
     thermal_capacity_wh_per_k: float = 4500.0
     internal_gain_w_occupied: float = 350.0
     internal_gain_w_unoccupied: float = 80.0
@@ -251,6 +261,27 @@ class LabState:
             errors.append(
                 f"controller_type نامعتبر است: {self.controller_type!r} (مجاز: {CONTROLLER_TYPES})."
             )
+        if self.thermal_model not in THERMAL_MODELS:
+            errors.append(
+                f"thermal_model نامعتبر است: {self.thermal_model!r} (مجاز: {THERMAL_MODELS})."
+            )
+        if self.ua_derivation not in UA_DERIVATIONS:
+            errors.append(
+                f"ua_derivation نامعتبر است: {self.ua_derivation!r} (مجاز: {UA_DERIVATIONS})."
+            )
+        if self.thermal_model == "2r2c":
+            chk(
+                "wall_capacity_wh_per_k",
+                0
+                < vals.get("wall_capacity_wh_per_k", 0)
+                < vals.get("thermal_capacity_wh_per_k", 0),
+                "wall_capacity_wh_per_k باید بین ۰ و thermal_capacity_wh_per_k باشد.",
+            )
+            chk(
+                "wall_coupling_factor",
+                vals.get("wall_coupling_factor", 0) > 1,
+                "wall_coupling_factor باید بزرگ‌تر از ۱ باشد.",
+            )
         for name in _BOOL_FIELDS:
             if not isinstance(getattr(self, name), bool):
                 errors.append(f"{name} باید bool باشد.")
@@ -260,6 +291,19 @@ class LabState:
         errors = self.validate()
         if errors:
             raise ValueError("LabState نامعتبر: " + "; ".join(errors))
+        effective_ua_w_per_k = self.ua_w_per_k
+        if self.ua_derivation == "iso6946":
+            effective_ua_w_per_k = derive_ua_w_per_k(
+                length_m=self.length_m,
+                width_m=self.width_m,
+                height_m=self.height_m,
+                window_area_m2=self.window_area_m2,
+                window_glass_type=self.window_glass_type,
+                wall_material=self.wall_material,
+                wall_thickness_cm=self.wall_thickness_cm,
+                ceiling_material=self.ceiling_material,
+                floor_material=self.floor_material,
+            ).ua_w_per_k
         ac_typed: dict[str, Any] = {
             "fixed_speed": {
                 "cooling_capacity_w": self.cooling_capacity_w,
@@ -287,7 +331,12 @@ class LabState:
                 "occupied_end_hour": self.occupied_end_hour,
             },
             "room": {
-                "ua_w_per_k": self.ua_w_per_k,
+                "ua_w_per_k": effective_ua_w_per_k,
+                "ua_derivation": self.ua_derivation,
+                "thermal_model": self.thermal_model,
+                "use_2r2c": self.thermal_model == "2r2c",
+                "wall_capacity_wh_per_k": self.wall_capacity_wh_per_k,
+                "wall_coupling_factor": self.wall_coupling_factor,
                 "thermal_capacity_wh_per_k": self.thermal_capacity_wh_per_k,
                 "internal_gain_w_occupied": self.internal_gain_w_occupied,
                 "internal_gain_w_unoccupied": self.internal_gain_w_unoccupied,
@@ -358,6 +407,13 @@ class LabState:
             occupied_start_hour=sim.get("occupied_start_hour", 8.0),
             occupied_end_hour=sim.get("occupied_end_hour", 23.0),
             ua_w_per_k=room.get("ua_w_per_k", 180.0),
+            ua_derivation=room.get("ua_derivation", "direct"),
+            thermal_model=room.get(
+                "thermal_model",
+                "2r2c" if room.get("use_2r2c") else "1r1c",
+            ),
+            wall_capacity_wh_per_k=room.get("wall_capacity_wh_per_k", 3375.0),
+            wall_coupling_factor=room.get("wall_coupling_factor", 2.0),
             thermal_capacity_wh_per_k=room.get("thermal_capacity_wh_per_k", 4500.0),
             internal_gain_w_occupied=room.get("internal_gain_w_occupied", 350.0),
             internal_gain_w_unoccupied=room.get("internal_gain_w_unoccupied", 80.0),

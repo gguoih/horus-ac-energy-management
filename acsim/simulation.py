@@ -181,6 +181,10 @@ def run_case(
         room_cfg["ua_w_per_k"],
         room_cfg["thermal_capacity_wh_per_k"],
         sim["initial_indoor_c"],
+        use_2r2c=bool(room_cfg.get("use_2r2c", False))
+        or room_cfg.get("thermal_model") == "2r2c",
+        wall_capacity_wh_per_k=float(room_cfg.get("wall_capacity_wh_per_k", 3375.0)),
+        wall_coupling_factor=float(room_cfg.get("wall_coupling_factor", 2.0)),
     )
 
     pm = ACPerformanceMap()

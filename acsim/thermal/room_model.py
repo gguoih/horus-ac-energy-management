@@ -36,6 +36,19 @@ class RoomParameters:
     # ASSUMED: شامل دیوار، سقف، فرش، سازه، و arise منقول
     thermal_capacity_wh_per_k: float = 4500.0
 
+    # Optional 2R2C model (Phase 4): air node + wall-mass node behind the
+    # same step() interface. Default off keeps the historical 1R1C path.
+    # ASSUMED split of thermal_capacity_wh_per_k between air and wall;
+    # steady-state equivalence holds when below capacities sum to the total.
+    use_2r2c: bool = False
+    # ASSUMED wall-mass capacity when use_2r2c (Wh/K); air node gets the rest
+    wall_capacity_wh_per_k: float = 3375.0
+    # ASSUMED coupling multiplier: air<->wall and wall<->outdoor conductances
+    # are each this factor times ua_w_per_k. Their series combination is
+    # (factor/2) * ua_w_per_k, so the default factor 2.0 gives exact
+    # steady-state equivalence with the 1R1C model (1R1C == 2R2C).
+    wall_coupling_factor: float = 2.0
+
     # حجم اتاق (m^3) — برای محاسبه نفوذ هوا
     # ASSUMED: باید با ابعاد واقعی اتاق تست شود
     volume_m3: float = 45.0
@@ -132,6 +145,22 @@ class EnhancedRoom:
     ):
         self.params = params
         self.pressure_pa = atmospheric_pressure_pa
+        if params.use_2r2c:
+            if (
+                not 0.0
+                < params.wall_capacity_wh_per_k
+                < params.thermal_capacity_wh_per_k
+            ):
+                raise ValueError(
+                    "wall_capacity_wh_per_k must be between 0 and "
+                    "thermal_capacity_wh_per_k for the 2R2C model."
+                )
+            if params.wall_coupling_factor <= 1.0:
+                raise ValueError(
+                    "wall_coupling_factor must be > 1 so each 2R2C conductance "
+                    "exceeds the series UA."
+                )
+        self.wall_temperature_c: float = initial_indoor_c
         self.state = RoomState(
             indoor_dry_bulb_c=initial_indoor_c,
             indoor_relative_humidity_pct=initial_indoor_rh_pct,
@@ -139,6 +168,23 @@ class EnhancedRoom:
             indoor_enthalpy_kj_kg=0.0,
         )
         self._update_derived_state()
+
+    @property
+    def _air_capacity_wh_per_k(self) -> float:
+        if self.params.use_2r2c:
+            return (
+                self.params.thermal_capacity_wh_per_k
+                - self.params.wall_capacity_wh_per_k
+            )
+        return self.params.thermal_capacity_wh_per_k
+
+    @property
+    def _ua_air_wall_w_per_k(self) -> float:
+        return self.params.wall_coupling_factor * self.params.ua_w_per_k
+
+    @property
+    def _ua_wall_outdoor_w_per_k(self) -> float:
+        return self.params.wall_coupling_factor * self.params.ua_w_per_k
 
     def _update_derived_state(self) -> None:
         """به‌روزرسانی نقطه شبنم و انثالپی از دما و رطوبت"""
@@ -288,9 +334,16 @@ class EnhancedRoom:
             raise ValueError("Thermal capacity and time step must be positive.")
 
         # ۱. بار هدایتی از دیوار/سقف (conduction through envelope)
-        envelope_load_w = self.params.ua_w_per_k * (
-            weather.outdoor_dry_bulb_c - self.state.indoor_dry_bulb_c
-        )
+        # 1R1C: direct UA flux. 2R2C: heat flux from the wall-mass node
+        # into the air node; the wall node itself is updated below.
+        if self.params.use_2r2c:
+            envelope_load_w = self._ua_air_wall_w_per_k * (
+                self.wall_temperature_c - self.state.indoor_dry_bulb_c
+            )
+        else:
+            envelope_load_w = self.params.ua_w_per_k * (
+                weather.outdoor_dry_bulb_c - self.state.indoor_dry_bulb_c
+            )
 
         # ۲. بار خورشیدی (solar)
         solar_gain_w = self._compute_solar_gain(weather, 0.0)
@@ -356,8 +409,24 @@ class EnhancedRoom:
         net_heat_w = sensible_load_w - cooling_sensible_w
 
         # ۹. به‌روزرسانی دما داخلی (Forward-Euler)
-        delta_t_c = (net_heat_w / self.params.thermal_capacity_wh_per_k) * dt_hours
+        delta_t_c = (net_heat_w / self._air_capacity_wh_per_k) * dt_hours
         new_indoor_c = self.state.indoor_dry_bulb_c + delta_t_c
+
+        # 2R2C wall-mass node: explicit substeps (max 3 min) against the
+        # new air temperature; stable for the durations this model is used.
+        if self.params.use_2r2c:
+            substeps = max(1, math.ceil(dt_hours / 0.05))
+            sub_dt_h = dt_hours / substeps
+            for _ in range(substeps):
+                q_from_outdoor_w = self._ua_wall_outdoor_w_per_k * (
+                    weather.outdoor_dry_bulb_c - self.wall_temperature_c
+                )
+                q_to_air_w = self._ua_air_wall_w_per_k * (
+                    self.wall_temperature_c - new_indoor_c
+                )
+                self.wall_temperature_c += (
+                    (q_from_outdoor_w - q_to_air_w) / self.params.wall_capacity_wh_per_k
+                ) * sub_dt_h
 
         # ۱۰. به‌روزرسانی رطوبت داخلی (تقریبی)
         # اگر کولر فعال است و latent_cooling > 0، رطوبت می‌کاهد
@@ -428,12 +497,21 @@ class Room:
     """
 
     def __init__(
-        self, ua_w_per_k: float, thermal_capacity_wh_per_k: float, indoor_c: float
+        self,
+        ua_w_per_k: float,
+        thermal_capacity_wh_per_k: float,
+        indoor_c: float,
+        use_2r2c: bool = False,
+        wall_capacity_wh_per_k: float = 3375.0,
+        wall_coupling_factor: float = 2.0,
     ):
         self._enhanced = EnhancedRoom(
             params=RoomParameters(
                 ua_w_per_k=ua_w_per_k,
                 thermal_capacity_wh_per_k=thermal_capacity_wh_per_k,
+                use_2r2c=use_2r2c,
+                wall_capacity_wh_per_k=wall_capacity_wh_per_k,
+                wall_coupling_factor=wall_coupling_factor,
             ),
             initial_indoor_c=indoor_c,
         )

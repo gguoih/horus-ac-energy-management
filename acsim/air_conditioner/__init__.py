@@ -2,18 +2,25 @@ from acsim.air_conditioner.base import FixedSpeedAC, InverterAC
 from acsim.air_conditioner.enhanced_ac import (
     ACOperatingPoint,
     ACPerformanceMap,
+    BiquadraticCoefficients,
+    DatasheetPoint,
     EnhancedFixedSpeedAC,
     EnhancedInverterAC,
     FixedSpeedACWrapper,
     InverterACWrapper,
     compute_shr,
+    create_default_biquadratic_performance_map,
     create_default_performance_map,
+    fit_biquadratic_coefficients,
     interpolate_cop_plr,
+    interpolate_datasheet_capacity_power,
 )
 
 __all__ = [
     "ACOperatingPoint",
     "ACPerformanceMap",
+    "BiquadraticCoefficients",
+    "DatasheetPoint",
     "EnhancedFixedSpeedAC",
     "EnhancedInverterAC",
     "FixedSpeedAC",
@@ -21,6 +28,9 @@ __all__ = [
     "InverterAC",
     "InverterACWrapper",
     "compute_shr",
+    "create_default_biquadratic_performance_map",
     "create_default_performance_map",
+    "fit_biquadratic_coefficients",
     "interpolate_cop_plr",
+    "interpolate_datasheet_capacity_power",
 ]

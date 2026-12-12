@@ -90,3 +90,18 @@ MPC دورثابت (baseline) ‏۲۱٫۳۰۲ kWh با شاخص آسایش ۰٫�
 که اصلاح ایمنی MPC (فاز ۱ دستور) در اجرای کامل نیز برقرار است. در مقابل، اینورتر با
 کنترلر Legacy ‏(baseline) شاخص آسایش ۱۸٫۳۲۰ °C·h داشت، درحالی‌که PID و MPC برای اینورتر
 نزدیک صفر بودند.
+
+## فاز ۴ حرفه‌ای‌سازی — ارتقای موتور فیزیکی (2026-12-12)
+
+| مورد | نتیجه |
+|----|-------|
+| مشتق‌سازی ISO 6946 | ماژول جدید `acsim/thermal/envelope.py`؛ U از لایه‌ها (`REFERENCE_DATA`)، ورودی‌ها `ASSUMED`؛ انتخاب opt-in در LabState با `ua_derivation="iso6946"`؛ پیش‌فرض `direct` بدون تغییر |
+| مدل 2R2C | `RoomParameters.use_2r2c` پشت همان `EnhancedRoom.step`؛ پیش‌فرض خاموش (1R1C)؛ آزمون هم‌ارزی پایای دقیق 1R1C≡2R2C سبز |
+| نقشه DOE-2 | `BiquadraticCoefficients` + درون‌یابی دوخطی `DatasheetPoint` + برازش `fit_biquadratic_coefficients` در `enhanced_ac.py`؛ opt-in، پیش‌فرض legacy بدون تغییر عددی |
+| CoolProp | `acsim/refrigerant.py` پشت فلگ `use_coolprop`؛ تست fallback با مسدودسازی import (ساب‌پروسس) سبز |
+| EnergyPlus واقعی | باینری 26.2.0 دانلود/اجرا شد؛ IDF اصلاح (۲۱ Severe → اجرای موفق)؛ کراس‌چک هفته اول ژوئیه کاشان: 1R1C ‏MAE=5.605°C/RMSE=5.670/max=7.143 (144h)؛ 2R2C ‏MAE=6.018 — علت: نبود پروجکشن زاویه تابش در بار خورشیدی HORUS (نقص مستند، رفع آن در فاز ۳ دستورالعمل مادر برنامه‌ریزی شده) |
+| LabState | فیلدهای `thermal_model`/`ua_derivation`/`wall_*` با اعتبارسنجی و رفت‌وبرگشت config؛ configهای قدیمی با پیش‌فرض سازگارند |
+| کل سوئیت | **381 passed + 1 EnergyPlus passed با `ENERGYPLUS_BIN`** (در CI بدون باینری skip می‌شود)، coverage **91.14%** |
+| lint/type | ruff check + format تمیز؛ pyright ‏0 خطا |
+| `main.py` | PID+Eco بدون تغییر عددی نسبت به پس‌از-اصلاح-EPW فاز ۳ (ثابت‌دور baseline ‏23.731 kWh، اینورتر baseline ‏33.366 kWh) — مسیرهای پیش‌فرض byte-identical |
+| تست‌های جدید | `tests/test_phase4_physics.py` (۲۶ تست) + تست EnergyPlus با پشتیبانی `ENERGYPLUS_BIN` |

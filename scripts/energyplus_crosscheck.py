@@ -63,7 +63,7 @@ def _acsim_series() -> list[float]:
 
     records = [
         r
-        for r in load_kashan_weather()
+        for r in load_kashan_weather().records
         if r.timestamp.month == 7 and r.timestamp.day in JULY_DAYS
     ]
     records.sort(key=lambda r: (r.timestamp.day, r.timestamp.hour))
@@ -99,7 +99,7 @@ def _acsim_series() -> list[float]:
 def _energyplus_series(binary: str, epw: Path, workdir: Path) -> list[float]:
     workdir.mkdir(parents=True, exist_ok=True)
     run = subprocess.run(  # noqa: S603
-        [binary, "-w", str(epw), "-p", "horus_xcheck", str(IDF_PATH)],
+        [binary, "-w", str(epw), "-p", "horus_xcheck", "-r", str(IDF_PATH)],
         cwd=workdir,
         capture_output=True,
         text=True,
@@ -172,7 +172,13 @@ def main() -> int:
         f"- بیشینه خطای مطلق: {metrics['max_abs_c']:.3f} °C\n"
         f"- ساعات مقایسه (پس از ۲۴h گرم‌آغاز): {int(metrics['hours'])}\n\n"
         "سطح شواهد: REFERENCE_DATA (مدل مرجع) در برابر SIMULATED (مدل HORUS)؛ "
-        "هیچ‌کدام اندازه‌گیری میدانی نیستند.\n",
+        "هیچ‌کدام اندازه‌گیری میدانی نیستند.\n\n"
+        "تفسیر (Phase 4): اختلاف عمدتاً از بار خورشیدی است — مدل HORUS "
+        "بار پنجره را متناسب با DNI با ضریب جهت می‌گیرد و زاویه تابش روی "
+        "صفحه عمودی جنوبی را اعمال نمی‌کند، درحالی‌که EnergyPlus پروجکشن "
+        "واقعی زاویه تابش را دارد؛ در هفته اول ژوئیه کاشان مدل HORUS "
+        "گرم‌تر می‌ماند. این اختلاف، نقص مستند مدل است و ادعای اعتبارسنجی "
+        "میدانی محسوب نمی‌شود.\n",
         encoding="utf-8",
     )
     return 0
