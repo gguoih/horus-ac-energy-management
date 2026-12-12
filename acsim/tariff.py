@@ -4,10 +4,11 @@
 مستند می‌توانند بیایند؛ این ماژول هیچ جدول تعرفه رسمی را جعل نمی‌کند.
 هزینه از روی سری انرژی (kWh) و ساعت روز هر گام محاسبه می‌شود.
 
-تعرفه پلکانی خانگی ۱۴۰۵ (ضریب‌های الگوی مصرف و مناطق گرمسیر) هنوز در
-این ماژول پیاده نشده است؛ فقط هزینه تأمین پایه برق توانیر ۱۴۰۵ از
-ابلاغیه رسمی بازیابی شده و با برچسب ``REFERENCE_DATA`` ارائه می‌شود.
-اجرای کامل جدول‌های پلکانی، فاز 5b و مشروط به متن رسمی قابل استناد است.
+تعرفه پلکانی خانگی ۱۴۰۵ برای بازه «تا الگوی مصرف» (جداول ۱-۱ ابلاغیه) در
+این ماژول پیاده شده و با برچسب ``REFERENCE_DATA`` ارائه می‌شود. جداول
+«پرمصرف» (بند ۱-۲ ابلاغیه) هنوز پیاده نشده‌اند؛ ضریب‌های اعمال تعرفه آن‌ها
+بین آینه‌های متن ابلاغیه یکسان نیست و تا تطبیق با متن رسمی، مصرف بالاتر
+از حد بالای جدول زیر الگو صریحاً خطا می‌دهد (فاز 5c)، نه اینکه حدس زده شود.
 """
 
 from __future__ import annotations
@@ -136,8 +137,8 @@ def iran_tavanir_supply_cost_1405() -> TariffPlan:
 
     This is the base supply cost only — NOT a final residential bill.
     Household bills apply volume-step multipliers (consumption-pattern
-    tiers and hot-region tables) on top of this base; those stepped
-    tables are Phase 5b and are intentionally not fabricated here.
+    tiers and hot-region tables) on top of this base; see
+    ``household_tariff_1405`` for the up-to-pattern stepped tables.
     """
     return TariffPlan(
         name="tavanir-supply-cost-1405",
@@ -145,3 +146,141 @@ def iran_tavanir_supply_cost_1405() -> TariffPlan:
         currency="IRR",
         provenance=IRAN_1405_TARIFF_PROVENANCE,
     )
+
+
+HOUSEHOLD_REGIONS_1405 = ("ordinary", "hot1", "hot2", "hot3", "hot4")
+
+
+@dataclass(frozen=True)
+class HouseholdBand1405:
+    """One up-to-pattern monthly-consumption band of the 1405 circular."""
+
+    lower_kwh: float
+    upper_kwh: float
+    multiplier: float
+
+    def __post_init__(self) -> None:
+        for name in ("lower_kwh", "upper_kwh", "multiplier"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(f"{name} باید عدد باشد.")
+            if not math.isfinite(float(value)):
+                raise ValueError(f"{name} باید متناهی باشد.")
+        if not (0.0 <= float(self.lower_kwh) < float(self.upper_kwh)):
+            raise ValueError("باند مصرف باید ۰ ≤ پایین < بالا باشد.")
+        if float(self.multiplier) <= 0:
+            raise ValueError("multiplier باید مثبت باشد.")
+
+
+_HOUSEHOLD_BANDS_1405: dict[str, tuple[HouseholdBand1405, ...]] = {
+    "ordinary": (
+        HouseholdBand1405(0.0, 100.0, 0.146),
+        HouseholdBand1405(100.0, 200.0, 0.17),
+        HouseholdBand1405(200.0, 300.0, 0.365),
+    ),
+    "hot4": (
+        HouseholdBand1405(0.0, 100.0, 0.128),
+        HouseholdBand1405(100.0, 200.0, 0.151),
+        HouseholdBand1405(200.0, 300.0, 0.26),
+        HouseholdBand1405(300.0, 450.0, 0.42),
+    ),
+    "hot3": (HouseholdBand1405(0.0, 600.0, 0.122),),
+    "hot2": (
+        HouseholdBand1405(0.0, 1000.0, 0.107),
+        HouseholdBand1405(1000.0, 1500.0, 0.25),
+    ),
+    "hot1": (
+        HouseholdBand1405(0.0, 1000.0, 0.048),
+        HouseholdBand1405(1000.0, 2000.0, 0.054),
+        HouseholdBand1405(2000.0, 2500.0, 0.06),
+    ),
+}
+
+
+def _household_bands_1405(
+    region: str, hot_season: bool
+) -> tuple[HouseholdBand1405, ...]:
+    if region not in HOUSEHOLD_REGIONS_1405:
+        raise ValueError(
+            f"منطقه خانگی نامعتبر است: {region!r} (مجاز: {HOUSEHOLD_REGIONS_1405})."
+        )
+    if region == "ordinary" or not hot_season:
+        return _HOUSEHOLD_BANDS_1405["ordinary"]
+    return _HOUSEHOLD_BANDS_1405[region]
+
+
+def household_tariff_1405(
+    region: str, hot_season: bool, monthly_kwh: float
+) -> dict[str, object]:
+    """2025/1405 household bill up to the consumption pattern (bands 1-1).
+
+    Args:
+        region: One of ``HOUSEHOLD_REGIONS_1405``. Hot-region tables apply
+            only in hot months; in non-hot months hot regions use the
+            ordinary table (circular section 1-1-1), as does the ordinary
+            region in every month.
+        hot_season: True during the hot months of the region.
+        monthly_kwh: Average monthly consumption in kWh/month.
+
+    Returns:
+        Breakdown dict with per-band kWh, price (IRR/kWh = multiplier x
+        supply cost) and cost, plus ``total_cost_irr`` and provenance
+        ``REFERENCE_DATA``.
+
+    Raises:
+        ValueError: Unknown region, negative/non-finite consumption, or
+            consumption above the up-to-pattern table. The over-pattern
+            (high-consumption) tables of circular section 1-2 are Phase 5c
+            and are never extrapolated.
+    """
+    if not isinstance(hot_season, bool):
+        raise TypeError("hot_season باید bool باشد.")
+    if isinstance(monthly_kwh, bool) or not isinstance(monthly_kwh, (int, float)):
+        raise TypeError("monthly_kwh باید عدد باشد.")
+    total = float(monthly_kwh)
+    if not math.isfinite(total) or total < 0:
+        raise ValueError("monthly_kwh باید متناهی و نامنفی باشد.")
+    bands = _household_bands_1405(region, hot_season)
+    table_limit = bands[-1].upper_kwh
+    if total > table_limit:
+        raise ValueError(
+            f"مصرف ماهانه {total} بالاتر از حد جدول زیر الگو ({table_limit}) "
+            "است؛ جداول پرمصرف بند ۱-۲ ابلاغیه هنوز پیاده نشده‌اند (فاز 5c)."
+        )
+    rows: list[dict[str, float]] = []
+    cost_total = 0.0
+    for band in bands:
+        in_band = max(0.0, min(total, band.upper_kwh) - band.lower_kwh)
+        if in_band <= 0.0:
+            continue
+        price = band.multiplier * IRAN_1405_SUPPLY_COST_IRR_PER_KWH
+        cost = in_band * price
+        cost_total += cost
+        rows.append(
+            {
+                "lower_kwh": band.lower_kwh,
+                "upper_kwh": band.upper_kwh,
+                "kwh_in_band": in_band,
+                "multiplier": band.multiplier,
+                "price_per_kwh_irr": price,
+                "cost_irr": cost,
+            }
+        )
+    return {
+        "region": region,
+        "hot_season": hot_season,
+        "monthly_kwh": total,
+        "supply_cost_irr_per_kwh": IRAN_1405_SUPPLY_COST_IRR_PER_KWH,
+        "effective_date": IRAN_1405_TARIFF_EFFECTIVE_DATE,
+        "bands": rows,
+        "total_cost_irr": cost_total,
+        "provenance": IRAN_1405_TARIFF_PROVENANCE,
+    }
+
+
+def household_monthly_cost_1405(
+    region: str, hot_season: bool, monthly_kwh: float
+) -> float:
+    """Total 1405 household bill in IRR for one average month."""
+    result = household_tariff_1405(region, hot_season, monthly_kwh)
+    return float(result["total_cost_irr"])  # type: ignore[arg-type]

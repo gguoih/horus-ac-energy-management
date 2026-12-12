@@ -5,7 +5,14 @@ from __future__ import annotations
 
 import pytest
 
-from acsim.tariff import TariffPlan, TouBand
+from acsim.tariff import (
+    HOUSEHOLD_REGIONS_1405,
+    HouseholdBand1405,
+    TariffPlan,
+    TouBand,
+    household_monthly_cost_1405,
+    household_tariff_1405,
+)
 
 
 def _tou_plan() -> TariffPlan:
@@ -72,3 +79,66 @@ def test_step_validation_errors():
         plan.cost_for_steps([1.0], [-1.0])
     with pytest.raises(ValueError, match="نامنفی"):
         plan.flat_cost(-2.0)
+
+
+SUPPLY_1405 = 13256.0
+
+
+def test_household_ordinary_bands_arithmetic():
+    assert household_monthly_cost_1405("ordinary", False, 100.0) == pytest.approx(
+        100 * 0.146 * SUPPLY_1405
+    )
+    expected_250 = (100 * 0.146 + 100 * 0.17 + 50 * 0.365) * SUPPLY_1405
+    assert household_monthly_cost_1405("ordinary", False, 250.0) == pytest.approx(
+        expected_250
+    )
+    result = household_tariff_1405("ordinary", True, 250.0)
+    assert result["provenance"] == "REFERENCE_DATA"
+    assert result["effective_date"] == "1405-02-01"
+    assert len(result["bands"]) == 3  # type: ignore[arg-type]
+    assert household_monthly_cost_1405("ordinary", False, 0.0) == 0.0
+
+
+def test_household_hot_region_tables():
+    assert household_monthly_cost_1405("hot4", True, 450.0) == pytest.approx(
+        (100 * 0.128 + 100 * 0.151 + 100 * 0.26 + 150 * 0.42) * SUPPLY_1405
+    )
+    assert household_monthly_cost_1405("hot3", True, 600.0) == pytest.approx(
+        600 * 0.122 * SUPPLY_1405
+    )
+    assert household_monthly_cost_1405("hot2", True, 1500.0) == pytest.approx(
+        (1000 * 0.107 + 500 * 0.25) * SUPPLY_1405
+    )
+    assert household_monthly_cost_1405("hot1", True, 2500.0) == pytest.approx(
+        (1000 * 0.048 + 1000 * 0.054 + 500 * 0.06) * SUPPLY_1405
+    )
+
+
+def test_household_non_hot_month_uses_ordinary_table():
+    ordinary_cost = household_monthly_cost_1405("ordinary", False, 250.0)
+    assert household_monthly_cost_1405("hot2", False, 250.0) == pytest.approx(
+        ordinary_cost
+    )
+    assert "hot2" in HOUSEHOLD_REGIONS_1405
+
+
+def test_household_above_pattern_raises_not_extrapolated():
+    with pytest.raises(ValueError, match="پرمصرف"):
+        household_tariff_1405("ordinary", False, 300.01)
+    with pytest.raises(ValueError, match="پرمصرف"):
+        household_tariff_1405("hot3", True, 601.0)
+    with pytest.raises(ValueError, match="پرمصرف"):
+        household_tariff_1405("hot1", True, 2501.0)
+    # Exactly at the limit is still inside the table.
+    assert household_monthly_cost_1405("hot3", True, 600.0) > 0.0
+
+
+def test_household_validation_errors():
+    with pytest.raises(ValueError, match="منطقه"):
+        household_tariff_1405("tehran-city", False, 100.0)
+    with pytest.raises(ValueError, match="نامنفی"):
+        household_tariff_1405("ordinary", False, -1.0)
+    with pytest.raises(TypeError, match="bool"):
+        household_tariff_1405("ordinary", 1, 100.0)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="پایین < بالا"):
+        HouseholdBand1405(100.0, 100.0, 0.5)
