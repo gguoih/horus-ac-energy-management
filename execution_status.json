@@ -2,7 +2,7 @@
   "current_phase": "COMPLETE",
   "overall_percent": 100,
   "simulation_state": "idle",
-  "active_data_source": "HISTORICAL_WEATHER (Kashan EPW TMYx)",
+  "active_data_source": "HISTORICAL_WEATHER (EPW TMYx 2011-2025 profiles: kashan default, tehran, ahvaz, bandar_abbas, rasht, mashhad)",
   "model_confidence": "ASSUMED (uncalibrated)",
   "warnings": [
     "MPC/PID parameters remain ASSUMED until calibration with measured data",
@@ -18,5 +18,5 @@
     "streamlit_cloud": "ready: public repo + app.py + requirements + .python-version 3.13; awaiting user deploy click",
     "local_quick_tunnel": "ephemeral trycloudflare URL (machine-local origin)"
   },
-  "last_update": "2026-12-11T11:47:51Z"
+  "last_update": "2026-12-12T20:35:00Z"
 }

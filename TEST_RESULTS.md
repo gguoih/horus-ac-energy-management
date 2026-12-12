@@ -105,3 +105,15 @@ MPC دورثابت (baseline) ‏۲۱٫۳۰۲ kWh با شاخص آسایش ۰٫�
 | lint/type | ruff check + format تمیز؛ pyright ‏0 خطا |
 | `main.py` | PID+Eco بدون تغییر عددی نسبت به پس‌از-اصلاح-EPW فاز ۳ (ثابت‌دور baseline ‏23.731 kWh، اینورتر baseline ‏33.366 kWh) — مسیرهای پیش‌فرض byte-identical |
 | تست‌های جدید | `tests/test_phase4_physics.py` (۲۶ تست) + تست EnergyPlus با پشتیبانی `ENERGYPLUS_BIN` |
+
+## فاز ۵ دستورالعمل مادر — پروفایل‌های آب‌وهوا و تعرفه ۱۴۰۵ (2026-12-12)
+
+| مورد | نتیجه |
+|----|-------|
+| پروفایل‌های EPW | رجیستری `WEATHER_PROFILES` (۶ شهر: کاشان پیش‌فرض، تهران، اهواز، بندرعباس، رشت، مشهد) در `acsim/weather/epw_parser.py` + `load_weather_by_profile`؛ هر فایل ۸۷۶۰ ردیف و ۰ خطای پارس با تست پارامتریزه قفل شد |
+| سیم‌کشی | `LabState.weather_profile` + `run_all(weather_profile=...)` با اولویت آرگومان صریح > کانفیگ > kashan؛ `load_kashan_weather()` delegate ماند؛ مسیر پیش‌فرض نسبت به ریشه ریپو حل می‌شود (نه cwd) |
+| تعرفه ۱۴۰۵ | `iran_tavanir_supply_cost_1405()` در `acsim/tariff.py`: ‏13256 ریال/kWh از 1405/02/01، برچسب `REFERENCE_DATA` (هزینه تأمین پایه، نه قبض پلکانی نهایی) |
+| تست‌های جدید | `tests/test_weather_profiles.py` (۱۵ تست: ۶ پروفایل + رجیستری/LabState + دو تست یکپارچه `run_all` + کارخانه تعرفه)؛ اصلاح تست pvlib که اولین EPW الفبایی را برمی‌داشت (پس از افزودن شهرها مسیر کاشان صریح شد) |
+| کل سوئیت | **400 passed، 1 skipped (EnergyPlus بدون باینری)، 5 subtests passed**؛ coverage ‏**91.20%** |
+| lint/type | ruff check + format تمیز (132 فایل)؛ pyright ‏0 خطا |
+| `main.py` | اعداد دقیقاً یکسان با baseline پیش از تغییر (Legacy ثابت baseline ‏22.480 kWh، PID+Eco ثابت baseline ‏23.731 kWh، اینورتر baseline ‏33.366 kWh) — پیش‌فرض kashan حفظ شد |

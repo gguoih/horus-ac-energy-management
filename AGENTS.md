@@ -29,13 +29,14 @@ acsim/
     room_model.py      # EnhancedRoom (پیشرفته با رطوبت/نفوذ/بار نهان)
   controllers.py       # PID / MPC / AdaptiveSetpoint / Economizer + legacy
   weather/
-    epw_parser.py      # EPWParser + load_kashan_weather
+    epw_parser.py      # EPWParser + WEATHER_PROFILES (6 شهر) + load_kashan_weather
 tests/
   test_models.py       # تست‌های پایه (۴۱ مورد کل)
   test_enhanced.py     # تست‌های پیشرفته
 main.py                # نقطه ورودی (۵ سناریو: Legacy/PID/MPC/Eco)
 config.json            # پیکربندی شبیه‌سازی
 weather/kashan_tmyx_2011_2025/  # داده TMYx کاشان (۸۷۶۰ ردیف EPW)
+weather/{tehran,ahvaz,bandarabbas,rasht,mashhad}_tmyx_2011_2025/  # TMYx پنج شهر دیگر (فاز ۵)
 ```
 
 ## ۴. قاعده‌های کدنویسی

@@ -456,13 +456,128 @@ def load_kashan_weather(epw_path: str | Path | None = None) -> EPWParser:
         epw_path: مسیر فایل EPW (اختیاری، مسیر پیش‌فرض پروژه استفاده می‌شود)
 
     Returns:
-        EPWParser با داده‌های پARS شده
+        EPWParser با داده‌های پارس شده
     """
-    if epw_path is None:
-        epw_path = Path(
-            "weather/kashan_tmyx_2011_2025/IRN_ES_Kashan.407850_TMYx.2011-2025.epw"
-        )
+    return load_weather_by_profile("kashan", epw_path)
 
-    parser = EPWParser(epw_path)
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_ONEBUILDING_BASE = "https://climate.onebuilding.org/WMO_Region_2_Asia/IRN_Iran"
+
+
+@dataclass(frozen=True)
+class WeatherProfile:
+    """One registered EPW weather profile (TMYx 2011-2025, HISTORICAL_WEATHER)."""
+
+    name: str
+    city_label: str
+    wmo_number: int
+    relative_path: str
+    source_url: str
+
+
+WEATHER_PROFILES: dict[str, WeatherProfile] = {
+    "kashan": WeatherProfile(
+        name="kashan",
+        city_label="Kashan",
+        wmo_number=407850,
+        relative_path=(
+            "weather/kashan_tmyx_2011_2025/IRN_ES_Kashan.407850_TMYx.2011-2025.epw"
+        ),
+        source_url=(
+            f"{_ONEBUILDING_BASE}/ES_Esfahan/IRN_ES_Kashan.407850_TMYx.2011-2025.zip"
+        ),
+    ),
+    "tehran": WeatherProfile(
+        name="tehran",
+        city_label="Tehran-Mehrabad",
+        wmo_number=407540,
+        relative_path=(
+            "weather/tehran_tmyx_2011_2025/"
+            "IRN_TE_Tehran-Mehrabad.Intl.AP.407540_TMYx.2011-2025.epw"
+        ),
+        source_url=(
+            f"{_ONEBUILDING_BASE}/TE_Tehran/"
+            "IRN_TE_Tehran-Mehrabad.Intl.AP.407540_TMYx.2011-2025.zip"
+        ),
+    ),
+    "ahvaz": WeatherProfile(
+        name="ahvaz",
+        city_label="Ahvaz",
+        wmo_number=408110,
+        relative_path=(
+            "weather/ahvaz_tmyx_2011_2025/"
+            "IRN_KZ_Ahwaz.Intl.AP.408110_TMYx.2011-2025.epw"
+        ),
+        source_url=(
+            f"{_ONEBUILDING_BASE}/KZ_Khuzestan/"
+            "IRN_KZ_Ahwaz.Intl.AP.408110_TMYx.2011-2025.zip"
+        ),
+    ),
+    "bandar_abbas": WeatherProfile(
+        name="bandar_abbas",
+        city_label="Bandar Abbas",
+        wmo_number=408750,
+        relative_path=(
+            "weather/bandarabbas_tmyx_2011_2025/"
+            "IRN_HG_Bandar.Abass.Intl.AP.408750_TMYx.2011-2025.epw"
+        ),
+        source_url=(
+            f"{_ONEBUILDING_BASE}/HG_Hormozgan/"
+            "IRN_HG_Bandar.Abass.Intl.AP.408750_TMYx.2011-2025.zip"
+        ),
+    ),
+    "rasht": WeatherProfile(
+        name="rasht",
+        city_label="Rasht",
+        wmo_number=407190,
+        relative_path=(
+            "weather/rasht_tmyx_2011_2025/"
+            "IRN_GI_Rasht.Intl.AP.407190_TMYx.2011-2025.epw"
+        ),
+        source_url=(
+            f"{_ONEBUILDING_BASE}/GI_Gilan/"
+            "IRN_GI_Rasht.Intl.AP.407190_TMYx.2011-2025.zip"
+        ),
+    ),
+    "mashhad": WeatherProfile(
+        name="mashhad",
+        city_label="Mashhad",
+        wmo_number=407450,
+        relative_path=(
+            "weather/mashhad_tmyx_2011_2025/"
+            "IRN_KV_Mashhad.Intl.AP.407450_TMYx.2011-2025.epw"
+        ),
+        source_url=(
+            f"{_ONEBUILDING_BASE}/KV_Razavi_Khorasan/"
+            "IRN_KV_Mashhad.Intl.AP.407450_TMYx.2011-2025.zip"
+        ),
+    ),
+}
+
+
+def load_weather_by_profile(name: str, epw_path: str | Path | None = None) -> EPWParser:
+    """Load a registered EPW weather profile by name.
+
+    Args:
+        name: Profile key in ``WEATHER_PROFILES``.
+        epw_path: Explicit EPW path override; when given it wins over the
+            registry path (name is still validated).
+
+    Returns:
+        EPWParser with parsed records (8760 hourly rows for TMYx files).
+
+    Raises:
+        ValueError: If ``name`` is not a registered profile.
+        FileNotFoundError: If the resolved EPW file does not exist.
+    """
+    profile = WEATHER_PROFILES.get(name)
+    if profile is None:
+        valid = ", ".join(sorted(WEATHER_PROFILES))
+        raise ValueError(f"پروفایل آب‌وهوا نامعتبر است: {name!r} (مجاز: {valid}).")
+    resolved = (
+        Path(epw_path) if epw_path is not None else _REPO_ROOT / profile.relative_path
+    )
+    parser = EPWParser(resolved)
     parser.parse()
     return parser

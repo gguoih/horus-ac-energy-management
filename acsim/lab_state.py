@@ -20,6 +20,14 @@ STRATEGIES = ("baseline", "scheduled", "adaptive")
 CONTROLLER_TYPES = ("legacy", "pid", "mpc")
 THERMAL_MODELS = ("1r1c", "2r2c")
 UA_DERIVATIONS = ("direct", "iso6946")
+WEATHER_PROFILE_NAMES = (
+    "kashan",
+    "tehran",
+    "ahvaz",
+    "bandar_abbas",
+    "rasht",
+    "mashhad",
+)
 MPC_EVIDENCE_LABEL = "ASSUMED - uncalibrated MPC weights"
 
 _NUMERIC_FIELDS = (
@@ -120,6 +128,7 @@ class LabState:
     mpc_energy_weight: float = 1.0
     mpc_comfort_weight: float = 10.0
     tariff_per_kwh: float = 0.0
+    weather_profile: str = "kashan"
     parameter_evidence: str = PARAMETER_EVIDENCE
 
     def validate(self) -> list[str]:
@@ -269,6 +278,11 @@ class LabState:
             errors.append(
                 f"ua_derivation نامعتبر است: {self.ua_derivation!r} (مجاز: {UA_DERIVATIONS})."
             )
+        if self.weather_profile not in WEATHER_PROFILE_NAMES:
+            errors.append(
+                f"weather_profile نامعتبر است: {self.weather_profile!r} "
+                f"(مجاز: {WEATHER_PROFILE_NAMES})."
+            )
         if self.thermal_model == "2r2c":
             chk(
                 "wall_capacity_wh_per_k",
@@ -329,6 +343,7 @@ class LabState:
                 "initial_indoor_c": self.initial_indoor_c,
                 "occupied_start_hour": self.occupied_start_hour,
                 "occupied_end_hour": self.occupied_end_hour,
+                "weather_profile": self.weather_profile,
             },
             "room": {
                 "ua_w_per_k": effective_ua_w_per_k,
@@ -375,6 +390,7 @@ class LabState:
             },
             "lab": {
                 "tariff_per_kwh": self.tariff_per_kwh,
+                "weather_profile": self.weather_profile,
                 "parameter_evidence": self.parameter_evidence,
                 "ac_kind": self.ac_kind,
                 "strategy": self.strategy,
@@ -455,6 +471,9 @@ class LabState:
             mpc_energy_weight=mpc.get("energy_weight", 1.0),
             mpc_comfort_weight=mpc.get("comfort_weight", 10.0),
             tariff_per_kwh=lab.get("tariff_per_kwh", 0.0),
+            weather_profile=(
+                lab.get("weather_profile") or sim.get("weather_profile") or "kashan"
+            ),
             parameter_evidence=lab.get("parameter_evidence", PARAMETER_EVIDENCE),
         )
 

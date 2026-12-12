@@ -67,9 +67,10 @@ class TestPvlibEpwRead(unittest.TestCase):
 
         from acsim.weather import load_kashan_weather
 
-        epw_candidates = sorted(Path("weather").rglob("*.epw"))
-        self.assertTrue(epw_candidates, "no EPW file under weather/")
-        epw_path = epw_candidates[0]
+        epw_path = Path(
+            "weather/kashan_tmyx_2011_2025/IRN_ES_Kashan.407850_TMYx.2011-2025.epw"
+        )
+        self.assertTrue(epw_path.exists(), f"missing Kashan EPW: {epw_path}")
         pv_data, _meta = pvlib.iotools.read_epw(str(epw_path))
         ours = load_kashan_weather().records
         self.assertEqual(len(pv_data), len(ours))

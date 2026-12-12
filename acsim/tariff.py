@@ -3,6 +3,11 @@
 نوارهای TOU فقط از ورودی کاربر (برچسب ``USER_PROVIDED``) یا داده رسمی
 مستند می‌توانند بیایند؛ این ماژول هیچ جدول تعرفه رسمی را جعل نمی‌کند.
 هزینه از روی سری انرژی (kWh) و ساعت روز هر گام محاسبه می‌شود.
+
+تعرفه پلکانی خانگی ۱۴۰۵ (ضریب‌های الگوی مصرف و مناطق گرمسیر) هنوز در
+این ماژول پیاده نشده است؛ فقط هزینه تأمین پایه برق توانیر ۱۴۰۵ از
+ابلاغیه رسمی بازیابی شده و با برچسب ``REFERENCE_DATA`` ارائه می‌شود.
+اجرای کامل جدول‌های پلکانی، فاز 5b و مشروط به متن رسمی قابل استناد است.
 """
 
 from __future__ import annotations
@@ -11,6 +16,11 @@ import itertools
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+
+IRAN_1405_SUPPLY_COST_IRR_PER_KWH = 13256.0
+IRAN_1405_TARIFF_EFFECTIVE_DATE = "1405-02-01"
+IRAN_1405_TARIFF_CIRCULAR_NUMBER = "1404/110406/100"
+IRAN_1405_TARIFF_PROVENANCE = "REFERENCE_DATA"
 
 
 def _check_price(value: float, name: str) -> float:
@@ -115,3 +125,23 @@ class TariffPlan:
         if not math.isfinite(total) or total < 0:
             raise ValueError("total_kwh باید متناهی و نامنفی باشد.")
         return total * float(self.flat_per_kwh)
+
+
+def iran_tavanir_supply_cost_1405() -> TariffPlan:
+    """Tavanir 1405 electricity supply-cost base price (IRR/kWh).
+
+    Returns a flat ``TariffPlan`` at the official supply cost from the
+    Ministry of Energy circular ``1404/110406/100`` (dated 1404/12/26,
+    effective 1405/02/01), labeled ``REFERENCE_DATA``.
+
+    This is the base supply cost only — NOT a final residential bill.
+    Household bills apply volume-step multipliers (consumption-pattern
+    tiers and hot-region tables) on top of this base; those stepped
+    tables are Phase 5b and are intentionally not fabricated here.
+    """
+    return TariffPlan(
+        name="tavanir-supply-cost-1405",
+        flat_per_kwh=IRAN_1405_SUPPLY_COST_IRR_PER_KWH,
+        currency="IRR",
+        provenance=IRAN_1405_TARIFF_PROVENANCE,
+    )

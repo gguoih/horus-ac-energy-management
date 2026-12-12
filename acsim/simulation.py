@@ -34,7 +34,7 @@ from .core import (
     UniversalCore,
 )
 from .thermal import Room, synthetic_outdoor_temperature
-from .weather import load_kashan_weather
+from .weather import load_weather_by_profile
 
 
 def _valid_positive_number(value: object) -> bool:
@@ -618,6 +618,7 @@ def run_all(
     use_economizer=False,
     weather_records=None,
     config_data=None,
+    weather_profile="kashan",
 ):
     if config_data is not None:
         config = config_data
@@ -628,7 +629,18 @@ def run_all(
     out.mkdir(parents=True, exist_ok=True)
 
     if weather_records is None and use_epw:
-        parser = load_kashan_weather()
+        sim_cfg = config.get("simulation", {}) or {}
+        lab_cfg = config.get("lab", {}) or {}
+        resolved_profile = (
+            weather_profile
+            if weather_profile != "kashan"
+            else (
+                lab_cfg.get("weather_profile")
+                or sim_cfg.get("weather_profile")
+                or "kashan"
+            )
+        )
+        parser = load_weather_by_profile(resolved_profile)
         weather_records = parser.records
 
     all_rows = []
