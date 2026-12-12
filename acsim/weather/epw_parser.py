@@ -247,12 +247,12 @@ class EPWParser:
                     extraterrestrial_radiation_wh_m2=get_float(10),
                     extraterrestrial_radiation_ln_wh_m2=get_float(11),
                     horizontal_infrared_radiation_wh_m2=get_float(12),
-                    dni_wh_m2=get_float(13),
-                    dhi_wh_m2=get_float(14),
-                    ghi_wh_m2=get_float(15),
-                    direct_normal_illuminance_lux=get_float(16),
-                    diffuse_horizontal_illuminance_lux=get_float(17),
-                    global_horizontal_illuminance_lux=get_float(18),
+                    dni_wh_m2=get_float(14),
+                    dhi_wh_m2=get_float(15),
+                    ghi_wh_m2=get_float(13),
+                    direct_normal_illuminance_lux=get_float(17),
+                    diffuse_horizontal_illuminance_lux=get_float(18),
+                    global_horizontal_illuminance_lux=get_float(16),
                     zenith_luminance_cd_m2=get_float(19),
                     wind_direction_deg=get_float(20),
                     wind_speed_ms=get_float(21),
@@ -262,16 +262,16 @@ class EPWParser:
                     ceiling_height_m=get_float(25),
                     present_weather_observation=get_int(26),
                     present_weather_codes=[get_int(i) for i in range(27, 35)],
-                    precipitable_water_mm=get_float(35),
-                    aerosol_optical_depth=get_float(36),
-                    snow_depth_cm=get_float(37) if len(parts) > 37 else float("nan"),
-                    days_since_last_snowfall=get_int(38) if len(parts) > 38 else 0,
-                    albedo=get_float(39) if len(parts) > 39 else float("nan"),
-                    liquid_precip_depth_mm=get_float(40)
-                    if len(parts) > 40
+                    precipitable_water_mm=get_float(28),
+                    aerosol_optical_depth=get_float(29),
+                    snow_depth_cm=get_float(30) if len(parts) > 30 else float("nan"),
+                    days_since_last_snowfall=get_int(31) if len(parts) > 31 else 0,
+                    albedo=get_float(32) if len(parts) > 32 else float("nan"),
+                    liquid_precip_depth_mm=get_float(33)
+                    if len(parts) > 33
                     else float("nan"),
-                    liquid_precip_rate_ph=get_float(41)
-                    if len(parts) > 41
+                    liquid_precip_rate_ph=get_float(34)
+                    if len(parts) > 34
                     else float("nan"),
                 )
                 self._append_range_warnings(record, line_num)

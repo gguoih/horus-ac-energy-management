@@ -147,9 +147,9 @@ class EnhancedRoom:
                 t = self.state.indoor_dry_bulb_c
                 rh = self.state.indoor_relative_humidity_pct / 100.0
                 w = psy.GetHumRatioFromRelHum(t, rh, self.pressure_pa)
-                self.state.indoor_dew_point_c = psy.GetHumRatioFromRelHum(
-                    t, rh, self.pressure_pa
-                ) and psy.GetDPFromHumRatio(w, self.pressure_pa)
+                self.state.indoor_dew_point_c = psy.GetTDewPointFromHumRatio(
+                    t, w, self.pressure_pa
+                )
                 self.state.indoor_enthalpy_kj_kg = psy.GetMoistAirEnthalpy(t, w)
             except Exception:  # noqa: BLE001 — intentional psychrolib fallback
                 # اگر psychrolib خطا داد، مقادیر پیش‌فرض

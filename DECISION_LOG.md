@@ -37,3 +37,11 @@
 - adds free cooling (economizer) option
 - adds controller-type scenarios (legacy/pid/mpc)
 - cleans ruff lint and format
+
+## ۴. تصمیم‌های حرفه‌ای‌سازی (از ۲۰۲۶-۱۲-۱۱)
+
+| شناسه | تصمیم | دلیل/شاهد | تاریخ |
+|------|-------|-----------|-------|
+| D-F3-EPW | اصلاح ترتیب فیلدهای تابش EPW در پارسر به مشخصات رسمی (۱۴=Global، ۱۵=Direct Normal، ۱۶=Diffuse؛ روشنایی‌ها و فیلدهای انتهایی نیز اصلاح شدند) | کراس‌چک pvlib در فاز ۳ چرخش فیلدها را آشکار کرد؛ اعداد `main.py` عمداً تغییر می‌کنند و این اصلاح باگ است نه رگرسیون | ۲۰۲۶-۱۲-۱۱ |
+| D-F3-PMV | PMV اصلی از pythermalcomfort (Fanger، ASHRAE 55-2023) و fallback خطی فقط هنگام نبود کتابخانه | بردار مرجع ۲۵°C/۵۰٪: واقعی PMV=0.08 در برابر تقریبی 0.25 | ۲۰۲۶-۱۲-۱۱ |
+| D-F3-PSY | استفاده از `GetTDewPointFromHumRatio(t, w, p)` به‌جای فراخوانی ناموجود `GetDPFromHumRatio` | PsychroLib 2.5 این نماد را ندارد؛ خطا قبلاً در fallback پنهان می‌شد | ۲۰۲۶-۱۲-۱۱ |

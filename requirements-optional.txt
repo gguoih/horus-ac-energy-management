@@ -96,6 +96,8 @@ h11==0.16.0
     # via
     #   httpcore
     #   uvicorn
+h5py==3.16.0
+    # via pvlib
 httpcore==1.0.9
     # via httpx
 httpx==0.29.0
@@ -184,6 +186,8 @@ kiwisolver==1.5.1
     # via matplotlib
 lark==1.3.1
     # via rfc3987-syntax
+llvmlite==0.50.0
+    # via numba
 markdown-it-py==4.3.0
     # via rich
 markupsafe==3.0.4
@@ -221,14 +225,20 @@ nodeenv==1.12.0
     #   pyright
 notebook-shim==0.2.4
     # via jupyterlab
+numba==0.68.1
+    # via pythermalcomfort
 numpy==2.5.5
     # via
     #   ac-energy-management
     #   contourpy
     #   coolprop
+    #   h5py
     #   matplotlib
+    #   numba
     #   pandas
+    #   pvlib
     #   pydeck
+    #   pythermalcomfort
     #   scipy
     #   streamlit
 openpyxl==3.1.5
@@ -250,6 +260,7 @@ packaging==26.4
 pandas==3.1.2
     # via
     #   ac-energy-management
+    #   pvlib
     #   streamlit
 pandocfilters==1.5.1
     # via nbconvert
@@ -288,6 +299,8 @@ ptyprocess==0.7.0 ; os_name != 'nt' or (sys_platform != 'emscripten' and sys_pla
     #   terminado
 pure-eval==0.2.4
     # via stack-data
+pvlib==0.16.1
+    # via ac-energy-management
 pyarrow==26.0.1
     # via streamlit
 pycparser==3.12 ; implementation_name != 'PyPy'
@@ -318,6 +331,8 @@ pyserial==3.5
 pytest==9.2.0
     # via pytest-cov
 pytest-cov==7.1.0
+pythermalcomfort==4.8.1
+    # via ac-energy-management
 python-dateutil==4.0.0
     # via
     #   arrow
@@ -330,6 +345,8 @@ python-json-logger==4.2.0
     # via jupyter-events
 python-multipart==0.0.34
     # via streamlit
+pytz==2026.6
+    # via pvlib
 pywinpty==3.1.2 ; os_name == 'nt'
     # via
     #   jupyter-server
@@ -356,6 +373,7 @@ referencing==0.37.0
 requests==2.34.2
     # via
     #   jupyterlab-server
+    #   pvlib
     #   streamlit
 rfc3339-validator==0.1.4
     # via
@@ -381,7 +399,10 @@ rpds-py==2026.9.1
     #   referencing
 ruff==0.17.7
 scipy==1.18.1
-    # via ac-energy-management
+    # via
+    #   ac-energy-management
+    #   pvlib
+    #   pythermalcomfort
 send2trash==2.2.0
     # via jupyter-server
 six==1.17.0
@@ -442,6 +463,7 @@ tzdata==2026.6
     # via
     #   arrow
     #   pandas
+    #   pvlib
     #   python-dateutil
 uri-template==1.3.0
     # via jsonschema

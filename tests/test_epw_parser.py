@@ -29,8 +29,9 @@ def _data_line(
     parts[7] = "10.0"
     parts[8] = rh
     parts[9] = "101325"
-    parts[13] = "500"
-    parts[15] = "600"
+    parts[13] = "500"  # Global Horizontal Radiation (EPW field 14)
+    parts[14] = "700"  # Direct Normal Radiation (EPW field 15)
+    parts[15] = "100"  # Diffuse Horizontal Radiation (EPW field 16)
     parts[21] = wind
     parts[22] = "3"
     return ",".join(parts)
@@ -88,6 +89,10 @@ class TestEPWParserSynthetic(unittest.TestCase):
         self.assertEqual(parser.header.data_periods["num_periods"], 1)
         self.assertEqual(len(parser.records), 2)
         self.assertAlmostEqual(parser.records[0].dry_bulb_c, 40.5)
+        # Official EPW field order: 14=Global, 15=Direct Normal, 16=Diffuse.
+        self.assertAlmostEqual(parser.records[0].ghi_wh_m2, 500.0)
+        self.assertAlmostEqual(parser.records[0].dni_wh_m2, 700.0)
+        self.assertAlmostEqual(parser.records[0].dhi_wh_m2, 100.0)
         self.assertTrue(math.isnan(parser.records[1].dry_bulb_c))
         self.assertGreaterEqual(len(parser._parse_errors), 3)
 

@@ -9,6 +9,7 @@
 
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import cast
 
 
 class ComfortStatus(str, Enum):
@@ -140,9 +141,11 @@ class UniversalCoreState:
 
 
 class ComfortCalculator:
-    """محاسبه شاخص آسایش حرارتی (PMV/PPD تخمینی).
+    """محاسبه شاخص آسایش حرارتی (PMV/PPD بر مبنای Fanger / ASHRAE 55).
 
-    ⚠️ ASSUMED: فرمول ساده‌شده، باید با داده واقعی ASHRAE 55 کالیبراسیون شود.
+    مسیر اصلی: pythermalcomfort (optional، در extra پژوهشی) با دمای تابشی
+    میانگین برابر دمای هوای داخل (ASSUMED: mrt = tdb). اگر کتابخانه نصب
+    نباشد، تخمین خطی ساده قبلی به‌عنوان fallback استفاده می‌شود.
     """
 
     @staticmethod
@@ -154,15 +157,20 @@ class ComfortCalculator:
         clothing_clo: float = 0.5,
         air_speed_ms: float = 0.1,
     ) -> ComfortResult:
-        # تخمین بسیار ساده‌شده PMV (در واقع باید با مدل فینکل -- Fanger انجام شود)
-        # این یک تخمین السفينة است و نه مقدار دقیق
-        temp_diff = indoor_temp_c - 24.0  # دما استراحت presumed ۲۴°C
-        rh_factor = (indoor_rh_pct - 50.0) / 100.0
-        pmv = temp_diff * 0.25 + rh_factor * 0.5
-        pmv = max(-3.0, min(3.0, pmv))
-
-        # تخمین PPD از PMV
-        ppd = 100.0 - 95.0 * __import__("math").exp(-0.03353 * pmv**4 - 0.2179 * pmv**2)
+        pmv_ppd = _pythermalcomfort_pmv_ppd(
+            indoor_temp_c, indoor_rh_pct, metabolic_rate, clothing_clo, air_speed_ms
+        )
+        if pmv_ppd is not None:
+            pmv, ppd = pmv_ppd
+        else:
+            temp_diff = indoor_temp_c - 24.0  # دما استراحت presumed ۲۴°C
+            rh_factor = (indoor_rh_pct - 50.0) / 100.0
+            pmv = temp_diff * 0.25 + rh_factor * 0.5
+            pmv = max(-3.0, min(3.0, pmv))
+            # تخمین PPD از PMV
+            ppd = 100.0 - 95.0 * __import__("math").exp(
+                -0.03353 * pmv**4 - 0.2179 * pmv**2
+            )
         ppd = max(0.0, min(100.0, ppd))
 
         if pmv > 0.5:
@@ -177,6 +185,26 @@ class ComfortCalculator:
             pmv=round(pmv, 3),
             ppd=round(ppd, 3),
         )
+
+
+def _pythermalcomfort_pmv_ppd(
+    tdb_c: float,
+    rh_pct: float,
+    metabolic_rate: float,
+    clothing_clo: float,
+    air_speed_ms: float,
+) -> tuple[float, float] | None:
+    """PMV/PPD via pythermalcomfort if importable; None means use fallback."""
+    try:
+        from pythermalcomfort.models import pmv_ppd_ashrae
+    except ImportError:
+        return None
+    result = pmv_ppd_ashrae(
+        tdb_c, tdb_c, air_speed_ms, rh_pct, metabolic_rate, clothing_clo
+    )
+    if isinstance(result, dict):
+        return float(result["pmv"]), float(result["ppd"])
+    return float(cast("float", result.pmv)), float(cast("float", result.ppd))
 
 
 class EnergyTracker:
