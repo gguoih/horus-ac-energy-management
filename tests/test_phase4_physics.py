@@ -306,6 +306,61 @@ class TestBiquadraticAndDatasheet(unittest.TestCase):
         self.assertAlmostEqual(point.cop, 7000.0 / 2100.0, places=6)
 
 
+class TestSolarIncidence(unittest.TestCase):
+    def _room(self, orientation: str, incidence: bool) -> EnhancedRoom:
+        return EnhancedRoom(
+            RoomParameters(
+                window_area_m2=4.0,
+                window_orientation=orientation,
+                use_solar_incidence=incidence,
+            ),
+            initial_indoor_c=25.0,
+        )
+
+    def _weather(self, timestamp: str) -> WeatherConditions:
+        return WeatherConditions(
+            outdoor_dry_bulb_c=35.0,
+            outdoor_wet_bulb_c=20.0,
+            outdoor_relative_humidity_pct=30.0,
+            outdoor_dew_point_c=15.0,
+            atmospheric_pressure_pa=101325.0,
+            dni_wh_m2=800.0,
+            dhi_wh_m2=100.0,
+            ghi_wh_m2=900.0,
+            wind_speed_ms=1.0,
+            wind_direction_deg=180.0,
+            timestamp=timestamp,
+        )
+
+    def test_july_noon_south_beam_reduced_vs_legacy(self):
+        # Kashan July noon: sun elevation ~78 deg, south vertical plane
+        # receives far less beam than the legacy 0.8*DNI approximation.
+        when = "2026-07-01T12:00:00"
+        legacy = self._room("south", incidence=False)._compute_solar_gain(
+            self._weather(when), 12.0
+        )
+        incidence = self._room("south", incidence=True)._compute_solar_gain(
+            self._weather(when), 12.0
+        )
+        self.assertLess(incidence, legacy * 0.6)
+
+    def test_night_beam_zero_with_incidence(self):
+        room = self._room("south", incidence=True)
+        gain = room._compute_solar_gain(self._weather("2026-07-01T00:00:00"), 0.0)
+        # Only diffuse term remains at night (DHI=100 in fixture -> small).
+        self.assertLess(gain, 4.0 * 100.0 * 0.5 * 0.7 + 1.0)
+
+    def test_unparseable_timestamp_falls_back(self):
+        room = self._room("south", incidence=True)
+        gain = room._compute_solar_gain(self._weather("test"), 12.0)
+        # Fallback factor 0.8 on DNI, same as legacy south path.
+        expected = (800.0 * 0.8 + 100.0 * 0.5) * 4.0 * 0.7
+        self.assertAlmostEqual(gain, expected, places=6)
+
+    def test_default_is_incidence_on(self):
+        self.assertTrue(RoomParameters().use_solar_incidence)
+
+
 class TestLabStatePhase4(unittest.TestCase):
     def test_defaults_are_legacy(self):
         state = LabState()

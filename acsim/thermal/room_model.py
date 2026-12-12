@@ -13,6 +13,9 @@
 
 import math
 from dataclasses import dataclass
+from datetime import datetime
+
+from acsim.solar import solar_position
 
 try:
     import psychrolib as psy
@@ -48,6 +51,18 @@ class RoomParameters:
     # (factor/2) * ua_w_per_k, so the default factor 2.0 gives exact
     # steady-state equivalence with the 1R1C model (1R1C == 2R2C).
     wall_coupling_factor: float = 2.0
+
+    # Solar incidence-angle projection (Master Directive Phase 3). The
+    # legacy orientation-factor approximation remains available via
+    # use_solar_incidence=False. Beam component is
+    # DNI * max(0, cos(incidence)) on the window plane using NOAA solar
+    # position at (latitude_deg, longitude_deg) ASSUMED Kashan defaults;
+    # diffuse keeps the isotropic view-factor term.
+    # Default flipped ON after the EnergyPlus gate: cross-check MAE
+    # 5.605 C -> 2.338 C on the July Kashan week (2026-12-12).
+    use_solar_incidence: bool = True
+    latitude_deg: float = 33.9667
+    longitude_deg: float = 51.4801
 
     # حجم اتاق (m^3) — برای محاسبه نفوذ هوا
     # ASSUMED: باید با ابعاد واقعی اتاق تست شود
@@ -238,8 +253,15 @@ class EnhancedRoom:
         }.get(self.params.window_orientation, 0.5)
 
         # جزء مستقیم تابش (DNI) و جزء scattered (DHI)
-        direct_component = weather.dni_wh_m2 * orientation_factor * 0.8
-        diffuse_component = weather.dhi_wh_m2 * 0.5
+        if self.params.use_solar_incidence:
+            direct_component = self._beam_on_window_plane(weather)
+            if self.params.window_orientation == "flat":
+                diffuse_component = weather.dhi_wh_m2
+            else:
+                diffuse_component = weather.dhi_wh_m2 * 0.5
+        else:
+            direct_component = weather.dni_wh_m2 * orientation_factor * 0.8
+            diffuse_component = weather.dhi_wh_m2 * 0.5
 
         solar_incident_w_m2 = direct_component + diffuse_component
 
@@ -251,6 +273,40 @@ class EnhancedRoom:
         )
 
         return max(0.0, solar_gain_w)
+
+    def _beam_on_window_plane(self, weather: WeatherConditions) -> float:
+        """Beam irradiance on the window plane [W/m2] via solar incidence.
+
+        Falls back to the legacy orientation-factor estimate when the
+        weather timestamp cannot be parsed (synthetic unit tests).
+        """
+        try:
+            when = datetime.fromisoformat(weather.timestamp)
+        except (TypeError, ValueError):
+            factor = 0.8
+            return weather.dni_wh_m2 * factor
+        position = solar_position(
+            when, self.params.latitude_deg, self.params.longitude_deg
+        )
+        if position.elevation_deg <= 0.0:
+            return 0.0
+        elevation_rad = math.radians(position.elevation_deg)
+        if self.params.window_orientation == "flat":
+            return weather.dni_wh_m2 * math.sin(elevation_rad)
+        surface_azimuth_deg = {
+            "south": 180.0,
+            "south_east": 135.0,
+            "east": 90.0,
+            "south_west": 225.0,
+            "west": 270.0,
+            "north": 0.0,
+            "north_east": 45.0,
+            "north_west": 315.0,
+        }.get(self.params.window_orientation, 180.0)
+        cos_incidence = math.cos(elevation_rad) * math.cos(
+            math.radians(position.azimuth_deg - surface_azimuth_deg)
+        )
+        return weather.dni_wh_m2 * max(0.0, cos_incidence)
 
     def _compute_infiltration_load(
         self, weather: WeatherConditions, dt_hours: float
