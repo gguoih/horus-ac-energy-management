@@ -4,10 +4,15 @@ Reads ``webapp/index.html`` (committed template on main) and replaces the
 single ``/*__PLOTLY_JS__*/`` placeholder with the bundled Plotly.js from the
 installed plotly package, producing a fully self-contained static page that
 runs entirely in the browser (no server, no CDN).
+
+The 3D twin assets (vendored Three.js + CC0 GLB models + licenses) under
+``webapp/assets/`` are copied next to the output page so relative
+``./assets/...`` module/asset URLs resolve on GitHub Pages.
 """
 
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -15,6 +20,7 @@ from plotly.offline import get_plotlyjs
 
 PLACEHOLDER = "/*__PLOTLY_JS__*/"
 TEMPLATE = Path(__file__).resolve().parents[1] / "webapp" / "index.html"
+ASSETS_DIR = TEMPLATE.parent / "assets"
 
 
 def build_pages(output: Path, template: Path = TEMPLATE) -> Path:
@@ -25,6 +31,9 @@ def build_pages(output: Path, template: Path = TEMPLATE) -> Path:
     rendered = html.replace(PLACEHOLDER, get_plotlyjs())
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(rendered, encoding="utf-8")
+    assets_src = template.parent / "assets"
+    if assets_src.is_dir():
+        shutil.copytree(assets_src, output.parent / "assets", dirs_exist_ok=True)
     return output
 
 

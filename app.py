@@ -30,6 +30,11 @@ import streamlit as st
 try:
     from acsim.calibration import evaluate_calibration, pair_by_timestamp
     from acsim.canonical import DeviceRecord, SimulationScenario, validate_device_dict
+    from acsim.device_preset import find_record as find_device_preset
+    from acsim.device_preset import load_device_records
+    from acsim.device_preset import preset_id as device_preset_id
+    from acsim.device_preset import preset_label as device_preset_label
+    from acsim.device_preset import preset_updates as device_preset_updates
     from acsim.electrical import load_summary as electrical_load_summary
     from acsim.lab_pdf import build_lab_pdf_bytes
     from acsim.lab_state import LabState
@@ -1825,6 +1830,126 @@ def page_lab() -> None:
             "ارتفاع اتاق (m)", min_value=0.5, value=float(current.height_m)
         )
 
+    st.subheader("محیط مجازی و یونیت خارجی")
+    st.caption(
+        "صحنه سه‌بعدی تعاملی (Three.js) در نسخه وب صفحات گیت‌هاب است؛ "
+        "کنترل‌های زیر همان پارامترهای موتور را تنظیم می‌کنند."
+    )
+    _preset_records = load_device_records()
+    _preset_ids = [device_preset_id(r) for r in _preset_records]
+    _preset_choice = st.selectbox(
+        "پریست دستگاه از دیتابیس سازگاری",
+        options=["", *_preset_ids],
+        index=0,
+        format_func=lambda x: (
+            "بدون پریست (مقادیر دستی بالا)"
+            if x == ""
+            else device_preset_label(find_device_preset(_preset_records, x) or {})
+        ),
+        key="lab_device_preset",
+    )
+    _preset_upd: dict[str, Any] = {}
+    if _preset_choice:
+        _rec = find_device_preset(_preset_records, _preset_choice)
+        if _rec is not None:
+            _preset_upd = device_preset_updates(_rec)
+            if _preset_upd.get("unknowns"):
+                st.caption(
+                    "فیلدهای UNKNOWN در دیتابیس (حدس زده نمی‌شوند): "
+                    + "، ".join(str(u) for u in _preset_upd["unknowns"])
+                )
+    vc1, vc2, vc3 = st.columns(3)
+    with vc1:
+        ac_mode_value = st.selectbox(
+            "مود دستگاه",
+            ["cool", "dry", "fan"],
+            index=["cool", "dry", "fan"].index(current.ac_mode)
+            if current.ac_mode in ("cool", "dry", "fan")
+            else 0,
+            format_func=lambda x: {
+                "cool": "سرمایش",
+                "dry": "رطوبت‌گیری",
+                "fan": "فقط فن",
+            }[x],
+        )
+        exposure_value = st.selectbox(
+            "یونیت خارجی در",
+            ["neutral", "sun", "partial", "shade"],
+            index=["neutral", "sun", "partial", "shade"].index(
+                current.outdoor_unit_exposure
+            )
+            if current.outdoor_unit_exposure in ("neutral", "sun", "partial", "shade")
+            else 0,
+            format_func=lambda x: {
+                "neutral": "خنثی (بدون اصلاح ریزاقلیم)",
+                "sun": "آفتاب کامل",
+                "partial": "آفتاب جزئی",
+                "shade": "سایه",
+            }[x],
+        )
+        canopy_value = st.checkbox(
+            "سایبان باز روی یونیت خارجی", value=bool(current.outdoor_canopy)
+        )
+        clearance_value = st.slider(
+            "فاصله آزاد گردش هوا (۰ تا ۱)",
+            0.0,
+            1.0,
+            float(current.outdoor_clearance_factor),
+            step=0.1,
+        )
+    with vc2:
+        win_open_value = st.slider(
+            "بازشدن پنجره (۰ تا ۱)",
+            0.0,
+            1.0,
+            float(current.window_open_fraction),
+            step=0.1,
+        )
+        curtain_value = st.slider(
+            "بسته‌بودن پرده (۰ تا ۱)",
+            0.0,
+            1.0,
+            float(current.curtain_fraction),
+            step=0.1,
+        )
+        floor_value = st.number_input(
+            "طبقه ساختمان",
+            min_value=0,
+            max_value=50,
+            step=1,
+            value=int(current.floor_level),
+        )
+        pipe_value = st.number_input(
+            "طول لوله رفت‌وبرگشت (m)",
+            min_value=0.5,
+            value=float(current.pipe_length_m),
+        )
+    with vc3:
+        voltage_value = st.number_input(
+            "ولتاژ ورودی (V)",
+            min_value=100.0,
+            max_value=300.0,
+            value=float(current.supply_voltage_v),
+        )
+        pf_value = st.number_input(
+            "ضریب توان", min_value=0.1, max_value=1.0, value=float(current.power_factor)
+        )
+        cable_len_value = st.number_input(
+            "طول کابل (m)", min_value=0.0, value=float(current.cable_length_m)
+        )
+        adjacent_below_value = st.selectbox(
+            "فضای زیر اتاق",
+            ["exterior", "conditioned", "ground"],
+            index=["exterior", "conditioned", "ground"].index(current.adjacent_below)
+            if current.adjacent_below in ("exterior", "conditioned", "ground")
+            else 0,
+            format_func=lambda x: {
+                "exterior": "بیرون",
+                "conditioned": "فضای مشروط (24°C)",
+                "ground": "زمین (18°C)",
+            }[x],
+        )
+
     state = LabState.from_dict(
         {
             **st.session_state["lab_state_dict"],
@@ -1832,14 +1957,32 @@ def page_lab() -> None:
             "dt_minutes": float(dt_minutes),
             "initial_indoor_c": float(initial_indoor),
             "ua_w_per_k": float(ua_value),
-            "cooling_capacity_w": float(capacity),
-            "input_power_w": float(input_power),
+            "cooling_capacity_w": float(
+                _preset_upd.get("cooling_capacity_w", capacity)
+            ),
+            "input_power_w": float(_preset_upd.get("input_power_w", input_power)),
+            "power_unknown": bool(_preset_upd.get("power_unknown", False)),
             "occupied_setpoint_c": float(setpoint_value),
             "infiltration_ach": float(ach_value),
             "length_m": float(length_value),
             "width_m": float(width_value),
             "height_m": float(height_value),
-            "ac_kind": ac_kind,
+            "ac_kind": str(_preset_upd.get("ac_kind", ac_kind)),
+            "ac_mode": ac_mode_value,
+            "outdoor_unit_exposure": exposure_value,
+            "outdoor_canopy": bool(canopy_value),
+            "outdoor_clearance_factor": float(clearance_value),
+            "window_open_fraction": float(win_open_value),
+            "curtain_fraction": float(curtain_value),
+            "floor_level": int(floor_value),
+            "adjacent_below": adjacent_below_value,
+            "pipe_length_m": float(pipe_value),
+            "supply_voltage_v": float(
+                _preset_upd.get("supply_voltage_v", voltage_value)
+            ),
+            "power_factor": float(pf_value),
+            "cable_length_m": float(cable_len_value),
+            "device_preset_id": _preset_choice,
             "controller_type": controller_value,
             "tariff_per_kwh": float(tariff_flat),
             "weather_profile": (
@@ -1907,7 +2050,13 @@ def page_lab() -> None:
             f"{cost_value:.2f}" if cost_value is not None else "UNKNOWN",
         )
     peak_current_text = "—"
-    if last_rows and electrical_load_summary is not None:
+    _summary_elec = last_summary.get("electrical") or {}
+    if _summary_elec.get("evidence_level") == "SIMULATED":
+        peak_current_text = f"{float(_summary_elec['peak_current_a']):.2f} A"
+        _drop = _summary_elec.get("peak_voltage_drop_v")
+        if _drop is not None:
+            peak_current_text += f" · افت ولتاژ {float(_drop):.1f}V"
+    elif last_rows and electrical_load_summary is not None:
         _powers = [r["power_w"] for r in last_rows if r.get("power_w") is not None]
         _dts = [float(r["dt_h"]) for r in last_rows if r.get("power_w") is not None]
         if _powers:
@@ -2122,8 +2271,15 @@ def page_lab() -> None:
             setpoint_c=float(state.occupied_setpoint_c),
             ac_on=ac_last_on,
             occupants=int(state.occupants),
+            window_open_fraction=float(state.window_open_fraction),
+            floor_level=int(state.floor_level),
+            outdoor_canopy=bool(state.outdoor_canopy),
         )
         st.plotly_chart(fig_3d, use_container_width=True)
+        st.caption(
+            "پیش‌نمایش Plotly؛ صحنه تعاملی کامل (چرخش، خورشید واقعی، کلیک روی اجزا) "
+            "در نسخه وب سه‌بعدی (GitHub Pages) است."
+        )
 
     if experiments and build_lab_pdf_bytes is not None:
         try:

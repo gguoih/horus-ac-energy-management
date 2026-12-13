@@ -101,6 +101,10 @@ numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, plotly 7.2.0, pydant
 | توانیر/وزارت نیرو | آخرین ابلاغیه | دولتی | تنها منبع مجاز تعرفه REFERENCE_DATA | در صورت عدم یافتن: TOU فقط USER_PROVIDED (فاز ۶) |
 | Ruff / uv / pre-commit / pyright | جاری ۲۰۲۶ | MIT/Apache-2 | کیفیت کد و lockfile | فاز ۱ |
 | PlatformIO + espressif32 | جاری | MIT/Apache-2 | بیلد فریم‌ور در CI | فاز ۸ |
+| 3dassets.dev ‏(مدل یونیت داخلی 14142 / خارجی 14144) | دسترسی ۲۰۲۶-۱۲-۱۳ | CC0 1.0 | GLB وندورشده در `webapp/assets/` ‏(49KB/114KB) | V0–V3؛ AI-generated از سوی تولیدکننده — بازبینی بصری در V7 |
+| three.js r160 ‏(ماژول+OrbitControls+GLTFLoader) | 0.160.0 | MIT | صحنه سه‌بعدی وب، وندورشده در `webapp/assets/` | V3 |
+| FSEC-PF-302-96 ‏«Measured Impacts of AC Condenser Shading» | 1996 | گزارش فنی | ضرایب ΔT هوای ورودی کندانسور (اثر سایه کوچک/واقعی) | V2 |
+| Applied Energy 2010 ‏doi:10.1016/j.apenergy.2010.04.010 | 2010 | مقاله | سقف بهبود COP سایه ایده‌آل ≤۲٫۵٪ | V2 |
 
 قاعده: هیچ کدی از GPL/LGPL کپی نمی‌شود؛ فقط واقعیت پروتکل/فرمول با ارجاع. هر مرجع جدید با URL+نسخه+لایسنس+تاریخ دسترسی در همین بخش ثبت شود.
 

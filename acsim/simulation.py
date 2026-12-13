@@ -33,6 +33,7 @@ from .core import (
     RoomConfiguration,
     UniversalCore,
 )
+from .electrical import current_from_power, load_summary
 from .thermal import Room, WeatherConditions, synthetic_outdoor_temperature
 from .weather import load_weather_by_profile
 
@@ -51,6 +52,47 @@ def _valid_nonnegative_energy(value: object) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return float(value) if math.isfinite(value) and value >= 0 else None
+
+
+def condenser_inlet_delta_c(
+    exposure: str,
+    canopy: bool,
+    clearance_factor: float,
+    irradiance_wm2: float,
+    pipe_length_m: float = 3.0,
+) -> float:
+    """افزایش دمای هوای ورودی کندانسور نسبت به هوای بیرون (°C) — ASSUMED.
+
+    بر پایه FSEC-PF-302-96 (اثر واقعی سایه روی یونیت خارجی کوچک است:
+    میانگین کاهش دمای ورودی ~0.5°C، اوج بعدازظهر ~1.5°C) و Applied
+    Energy 2010 (بهبود COP سایه ایده‌آل ≤2.5٪). آفتاب کامل روی بدنه
+    و هوای ورودی +2°C در تابش کامل فرض می‌شود؛ سایبان باز ۷۰٪ آن را
+    کم می‌کند؛ انسداد گردش هوا (clearance<1) تا +3°C به هوای ورودی
+    اضافه می‌کند (بازچرخش هوای خروجی). لوله بلندتر از 3m افت فشار
+    معادل کوچکی دارد. پیش‌فرض neutral/clearance=1/pipe=3k عیناً صفر.
+    """
+    frac = min(1.0, max(0.0, float(irradiance_wm2) / 800.0))
+    base = {"neutral": 0.0, "sun": 2.0, "partial": 0.8, "shade": -0.5}.get(
+        exposure, 0.0
+    ) * frac
+    if canopy:
+        base *= 0.3
+    clearance = min(1.0, max(0.0, float(clearance_factor)))
+    recirculation = (1.0 - clearance) * 3.0
+    pipe_extra = min(1.0, max(0.0, (float(pipe_length_m) - 3.0) * 0.05))
+    return max(-1.0, min(5.0, base + recirculation + pipe_extra))
+
+
+def _adjacent_boundary_temp(boundary: object) -> float | None:
+    """دمای ثابت فضای مجاور (ASSUMED)؛ exterior یعنی همان هوای بیرون."""
+    if boundary == "conditioned":
+        return 24.0
+    if boundary == "ground":
+        return 18.0
+    return None
+
+
+_FAN_SPEED_FACTORS = {"auto": 1.0, "low": 0.55, "med": 0.8, "high": 1.15}
 
 
 def build_step_schedule(duration_hours: float, dt_minutes: float) -> list[int]:
@@ -260,6 +302,13 @@ def run_case(
     if strategy not in ("baseline", "scheduled", "adaptive"):
         raise ValueError(f"Unknown strategy: {strategy}")
 
+    _win_open = min(
+        1.0, max(0.0, float(room_cfg.get("window_open_fraction", 0.0) or 0.0))
+    )
+    _curtain = min(1.0, max(0.0, float(room_cfg.get("curtain_fraction", 0.0) or 0.0)))
+    _shade_coeff = float(room_cfg.get("shading_coefficient", 0.7))
+    if _curtain > 0:
+        _shade_coeff = _shade_coeff * (1.0 - _curtain) + 0.15 * _curtain
     room = Room(
         room_cfg["ua_w_per_k"],
         room_cfg["thermal_capacity_wh_per_k"],
@@ -270,10 +319,13 @@ def run_case(
         wall_coupling_factor=float(room_cfg.get("wall_coupling_factor", 2.0)),
         window_area_m2=float(room_cfg.get("window_area_m2", 4.0)),
         window_orientation=str(room_cfg.get("window_orientation", "south")),
-        window_shading_coeff=float(room_cfg.get("shading_coefficient", 0.7)),
+        window_shading_coeff=_shade_coeff,
         use_solar_incidence=bool(room_cfg.get("use_solar_incidence", True)),
         latitude_deg=float(room_cfg.get("latitude_deg", 33.9667)),
         longitude_deg=float(room_cfg.get("longitude_deg", 51.4801)),
+        infiltration_ach=float(room_cfg.get("infiltration_ach", 0.5)) + _win_open * 3.0,
+        adjacent_above_temp_c=_adjacent_boundary_temp(room_cfg.get("adjacent_above")),
+        adjacent_below_temp_c=_adjacent_boundary_temp(room_cfg.get("adjacent_below")),
     )
 
     pm = ACPerformanceMap()
@@ -435,6 +487,10 @@ def run_case(
 
     compressor_starts = 0
     compressor_stops = 0
+    condenser_delta_sum = 0.0
+    _elec_cfg = (config.get("lab", {}) or {}).get("electrical", {}) or {}
+    _supply_v = float(_elec_cfg.get("supply_voltage_v", 220.0) or 220.0)
+    _power_factor = float(_elec_cfg.get("power_factor", 0.85) or 0.85)
     compressor_runtime_hours = 0.0
     compressor_was_on = False
 
@@ -557,6 +613,25 @@ def run_case(
             if eco_fraction > 0.0:
                 eco_cooling_w = eco_fraction * pm.rated_cooling_capacity_w
 
+        # --- V2: condenser microclimate + AC mode (defaults are neutral) ---
+        _ou_cfg = config.get("outdoor_unit", {}) or {}
+        _clearance_raw = _ou_cfg.get("clearance_factor", 1.0)
+        _clearance = 1.0 if _clearance_raw is None else float(_clearance_raw)
+        _irradiance = ghi_value if ghi_value is not None else solar
+        condenser_delta = condenser_inlet_delta_c(
+            str(_ou_cfg.get("exposure", "neutral")),
+            bool(_ou_cfg.get("canopy", False)),
+            _clearance,
+            max(0.0, float(_irradiance or 0.0)),
+            float(_ou_cfg.get("pipe_length_m", 3.0) or 3.0),
+        )
+        condenser_outdoor = outdoor + condenser_delta
+        condenser_delta_sum += condenser_delta * dt_h
+        ac_mode = str(ac_section.get("mode", "cool"))
+        fan_factor = _FAN_SPEED_FACTORS.get(
+            str(ac_section.get("fan_speed", "auto")), 1.0
+        )
+
         # --- Controller-based cooling output ---
         cooling_output_pct = 0.0
         controller_fallback = False
@@ -566,7 +641,7 @@ def run_case(
             mpc_controller.setpoint_c = setpoint
             try:
                 cooling_output_pct = mpc_controller.compute(
-                    room.indoor_c, outdoor, dt_h
+                    room.indoor_c, condenser_outdoor, dt_h
                 )
             except Exception:  # noqa: BLE001 — safe fallback to thermostat control
                 controller_fallback = True
@@ -575,28 +650,38 @@ def run_case(
         forced_fraction = None
         if controller_type in ("pid", "mpc") and not controller_fallback:
             forced_fraction = cooling_output_pct / 100.0
+        if ac_mode == "fan":
+            forced_fraction = 0.0
 
         point = ac.deliver(
             room.indoor_c,
             indoor_rh_pct,
             setpoint,
             config["comfort"]["deadband_c"],
-            outdoor,
+            condenser_outdoor,
             dt_h,
             forced_fraction=forced_fraction,
         )
 
         cooling_w = point.total_capacity_w
         power_w = point.input_power_w
-        fan_power_w = point.fan_power_w
+        fan_power_w = point.fan_power_w * fan_factor
         compressor_is_on = point.compressor_on
+        if ac_mode == "fan":
+            cooling_w = 0.0
+            compressor_is_on = False
+            fan_power_w = pm.fan_power_w * fan_factor
+            power_w = fan_power_w
+        elif ac_mode == "dry":
+            cooling_w = cooling_w * 0.75
 
         # Total cooling applied to room = mechanical + free (economizer)
         total_cooling_w = cooling_w + eco_cooling_w
 
         # Simple RH tracking: cooling dehumidifies, off lets RH rise
         if compressor_is_on:
-            indoor_rh_pct = max(20.0, indoor_rh_pct - 2.0 * dt_h)
+            _rh_drop = 4.0 if ac_mode == "dry" else 2.0
+            indoor_rh_pct = max(20.0, indoor_rh_pct - _rh_drop * dt_h)
         else:
             indoor_rh_pct = min(90.0, indoor_rh_pct + 1.0 * dt_h)
 
@@ -673,6 +758,11 @@ def run_case(
                 "eco_cooling_w": eco_cooling_w,
                 "power_w": None if power_unknown else power_w,
                 "fan_power_w": None if power_unknown else fan_power_w,
+                "current_a": None
+                if power_unknown
+                else current_from_power(power_w, _supply_v, _power_factor),
+                "condenser_inlet_c": condenser_outdoor,
+                "condenser_delta_c": condenser_delta,
                 "compressor_on": int(compressor_is_on),
                 "energy_kwh_cumulative": energy_kwh,
                 "comfort_status": comfort.status.value,
@@ -686,6 +776,25 @@ def run_case(
     mean_indoor = (
         indoor_temperature_sum / total_hours if total_hours > 0 else float("nan")
     )
+
+    if power_unknown:
+        electrical_summary: dict = {"evidence_level": "UNKNOWN"}
+    else:
+        _powers = [float(r["power_w"]) for r in rows if r["power_w"] is not None]
+        _dts = [float(r["dt_h"]) for r in rows if r["power_w"] is not None]
+        _cable_len = float(_elec_cfg.get("cable_length_m", 0.0) or 0.0)
+        _cable_mm2 = float(_elec_cfg.get("cable_cross_section_mm2", 2.5) or 2.5)
+        electrical_summary = load_summary(
+            _powers,
+            _dts,
+            voltage_v=_supply_v,
+            power_factor=_power_factor,
+            cable_length_m=_cable_len if _cable_len > 0 else None,
+            cable_cross_section_mm2=_cable_mm2 if _cable_len > 0 else None,
+        )
+        electrical_summary["supply_voltage_v"] = _supply_v
+        electrical_summary["power_factor"] = _power_factor
+        electrical_summary["evidence_level"] = "SIMULATED"
 
     summary = {
         "ac_kind": ac_kind,
@@ -715,6 +824,11 @@ def run_case(
         "compressor_stops": compressor_stops,
         "compressor_runtime_hours": compressor_runtime_hours,
         "core_summary": core.get_summary(),
+        "electrical": electrical_summary,
+        "ac_mode": str(ac_section.get("mode", "cool")),
+        "mean_condenser_delta_c": (condenser_delta_sum / total_hours)
+        if total_hours > 0
+        else 0.0,
     }
 
     return rows, summary

@@ -19,6 +19,11 @@
 | D-10 | اندماج UniversalCore با simulation.py | ۲۰۲۶-۱۲-۰۹ | فاز ۲.۱: RoomConfiguration، compute_comfort، update_safety، record_energy، get_summary در حلقه simulating | انجام شده |
 | D-11 | بازنویسی PHASE 1 با داده‌های مبدا-confirmed | ۲۰۲۶-۱۲-۰۹ | research/IRAN_AC_MARKET.md، compatibility/BRAND_MODEL_MATRIX.csv، compatibility/REMOTE_PROTOCOL_MATRIX.csv، compatibility/compatibility_database.json — منابع iran-duct.com و IRremoteESP8266 SupportedProtocols.md، حذف نام‌های پروتکل جعلی | انجام شده |
 | D-12 | حذف فایل تکراری research/BRAND_MODEL_MATRIX.csv | ۲۰۲۶-۱۲-۰۹ | مسیر اشتباه و تکراری با compatibility/BRAND_MODEL_MATRIX.csv | انجام شده |
+| D-V1 | قفل دارایی سه‌بعدی فقط CC0/MIT وندورشده | ۲۰۲۶-۱۲-۱۳ | GLB یونیت داخلی/خارجی از 3dassets.dev ‏(CC0، مجموع ۱۶۳KB) + three.js 0.160.0 ‏(MIT) در `webapp/assets/`؛ Poly Haven رد شد (سنگین)؛ EGSim ‏(NC-ND) فقط مرجع؛ سند `docs/VIRTUAL_TWIN_REFERENCES.md` | انجام شده |
+| D-V2 | فیزیک ریزاقلیم کندانسور با اثر واقعی کوچک | ۲۰۲۶-۱۲-۱۳ | ΔT هوای ورودی کندانسور از مواجهه آفتاب/سایه + سایبان + انسداد گردش + طول لوله ‏(FSEC-PF-302-96/Applied Energy؛ اثر معمول ۰–۳٪، نه ادعای بزرگ)؛ پیش‌فرض neutral = صفر، خروجی main دست‌نخورده | انجام شده |
+| D-V3 | پارامترهای V2 در LabState با پیش‌فرض خنثی | ۲۰۲۶-۱۲-۱۳ | طبقه/مجاورت، پنجره باز/پرده، یونیت خارجی، ولتاژ/PF/کابل، مود cool/dry/fan، پریست دستگاه از DB ‏(null = UNKNOWN بدون حدس) | انجام شده |
+| D-V4 | صحنه سه‌بعدی اصلی در وب (Three.js)، Streamlit پیش‌نمایش | ۲۰۲۶-۱۲-۱۳ | ساختمان پارامتریک رویه‌ای + GLB؛ خورشید NOAA موجود (نه SunCalc)؛ کلیک روی جزء = فوکوس کنترل؛ پخش نتیجه JS با سرعت ×؛ fallback رویه‌ای هنگام خطای GLB | انجام شده |
+| D-V5 | سخت‌افزار خارج از این دور | ۲۰۲۶-۱۲-۱۳ | ‏R10 ‏(PlatformIO) و R11b ‏(خرید/HIL/measure) طبق برنامه قبلی باقی‌اند؛ همه خروجی‌ها SIMULATED/ASSUMED | انجام شده |
 
 ## ۲. determinands در انتظار
 

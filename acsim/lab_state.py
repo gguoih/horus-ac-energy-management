@@ -77,6 +77,17 @@ _NUMERIC_FIELDS = (
     "pid_kd",
     "pid_derivative_filter_tau_hours",
     "tariff_per_kwh",
+    "window_open_fraction",
+    "curtain_fraction",
+    "window_azimuth_deg",
+    "outdoor_clearance_factor",
+    "outdoor_wall_azimuth_deg",
+    "outdoor_height_above_ground_m",
+    "pipe_length_m",
+    "supply_voltage_v",
+    "power_factor",
+    "cable_length_m",
+    "cable_cross_section_mm2",
 )
 
 _BOOL_FIELDS = (
@@ -86,7 +97,15 @@ _BOOL_FIELDS = (
     "power_unknown",
     "use_solar_incidence",
     "pid_derivative_on_measurement",
+    "is_top_floor",
+    "outdoor_canopy",
+    "swing_enabled",
 )
+
+ADJACENT_BOUNDARIES = ("exterior", "conditioned", "ground")
+OUTDOOR_EXPOSURES = ("neutral", "sun", "partial", "shade")
+AC_MODES = ("cool", "dry", "fan")
+FAN_SPEEDS = ("auto", "low", "med", "high")
 
 
 @dataclass
@@ -159,6 +178,27 @@ class LabState:
     pid_derivative_filter_tau_hours: float = 0.0
     tariff_per_kwh: float = 0.0
     weather_profile: str = "kashan"
+    floor_level: int = 0
+    is_top_floor: bool = False
+    adjacent_above: str = "exterior"
+    adjacent_below: str = "exterior"
+    window_open_fraction: float = 0.0
+    curtain_fraction: float = 0.0
+    window_azimuth_deg: float = 180.0
+    outdoor_unit_exposure: str = "neutral"
+    outdoor_canopy: bool = False
+    outdoor_clearance_factor: float = 1.0
+    outdoor_wall_azimuth_deg: float = 180.0
+    outdoor_height_above_ground_m: float = 1.0
+    pipe_length_m: float = 3.0
+    supply_voltage_v: float = 220.0
+    power_factor: float = 0.85
+    cable_length_m: float = 0.0
+    cable_cross_section_mm2: float = 2.5
+    ac_mode: str = "cool"
+    fan_speed: str = "auto"
+    swing_enabled: bool = False
+    device_preset_id: str = ""
     parameter_evidence: str = PARAMETER_EVIDENCE
 
     def validate(self) -> list[str]:
@@ -355,6 +395,64 @@ class LabState:
                 f"weather_profile نامعتبر است: {self.weather_profile!r} "
                 f"(مجاز: {WEATHER_PROFILE_NAMES})."
             )
+        for _frac in (
+            "window_open_fraction",
+            "curtain_fraction",
+            "outdoor_clearance_factor",
+        ):
+            chk(_frac, 0 <= vals.get(_frac, -1) <= 1, f"{_frac} باید بین ۰ و ۱ باشد.")
+        for _az in ("window_azimuth_deg", "outdoor_wall_azimuth_deg"):
+            chk(_az, 0 <= vals.get(_az, -1) <= 360, f"{_az} باید بین ۰ و ۳۶۰ باشد.")
+        chk(
+            "outdoor_height_above_ground_m",
+            vals.get("outdoor_height_above_ground_m", -1) >= 0,
+            "outdoor_height_above_ground_m نباید منفی باشد.",
+        )
+        chk(
+            "pipe_length_m",
+            vals.get("pipe_length_m", 0) > 0,
+            "pipe_length_m باید مثبت باشد.",
+        )
+        chk(
+            "supply_voltage_v",
+            100 <= vals.get("supply_voltage_v", 0) <= 300,
+            "supply_voltage_v باید بین ۱۰۰ و ۳۰۰ ولت باشد.",
+        )
+        chk(
+            "power_factor",
+            0 < vals.get("power_factor", 0) <= 1,
+            "power_factor باید در بازه (۰، ۱] باشد.",
+        )
+        chk(
+            "cable_length_m",
+            vals.get("cable_length_m", -1) >= 0,
+            "cable_length_m نباید منفی باشد.",
+        )
+        chk(
+            "cable_cross_section_mm2",
+            vals.get("cable_cross_section_mm2", 0) > 0,
+            "cable_cross_section_mm2 باید مثبت باشد.",
+        )
+        if (
+            isinstance(self.floor_level, bool)
+            or not isinstance(self.floor_level, int)
+            or not 0 <= self.floor_level <= 50
+        ):
+            errors.append("floor_level باید عدد صحیح بین ۰ و ۵۰ باشد.")
+        if self.adjacent_above not in ADJACENT_BOUNDARIES:
+            errors.append(f"adjacent_above نامعتبر است: {self.adjacent_above!r}.")
+        if self.adjacent_below not in ADJACENT_BOUNDARIES:
+            errors.append(f"adjacent_below نامعتبر است: {self.adjacent_below!r}.")
+        if self.outdoor_unit_exposure not in OUTDOOR_EXPOSURES:
+            errors.append(
+                f"outdoor_unit_exposure نامعتبر است: {self.outdoor_unit_exposure!r}."
+            )
+        if self.ac_mode not in AC_MODES:
+            errors.append(f"ac_mode نامعتبر است: {self.ac_mode!r} (مجاز: {AC_MODES}).")
+        if self.fan_speed not in FAN_SPEEDS:
+            errors.append(
+                f"fan_speed نامعتبر است: {self.fan_speed!r} (مجاز: {FAN_SPEEDS})."
+            )
         if self.thermal_model == "2r2c":
             chk(
                 "wall_capacity_wh_per_k",
@@ -407,6 +505,9 @@ class LabState:
                 "fan_power_w": self.fan_power_w,
             },
             "power_unknown": self.power_unknown,
+            "mode": self.ac_mode,
+            "fan_speed": self.fan_speed,
+            "swing_enabled": self.swing_enabled,
         }
         return {
             "simulation": {
@@ -449,6 +550,21 @@ class LabState:
                 "lighting_gain_w": self.lighting_gain_w,
                 "doors_open": self.doors_open,
                 "ventilation_on": self.ventilation_on,
+                "floor_level": self.floor_level,
+                "is_top_floor": self.is_top_floor,
+                "adjacent_above": self.adjacent_above,
+                "adjacent_below": self.adjacent_below,
+                "window_open_fraction": self.window_open_fraction,
+                "curtain_fraction": self.curtain_fraction,
+                "window_azimuth_deg": self.window_azimuth_deg,
+            },
+            "outdoor_unit": {
+                "exposure": self.outdoor_unit_exposure,
+                "canopy": self.outdoor_canopy,
+                "clearance_factor": self.outdoor_clearance_factor,
+                "wall_azimuth_deg": self.outdoor_wall_azimuth_deg,
+                "height_above_ground_m": self.outdoor_height_above_ground_m,
+                "pipe_length_m": self.pipe_length_m,
             },
             "ac": ac_typed,
             "comfort": {
@@ -489,6 +605,13 @@ class LabState:
                 "strategy": self.strategy,
                 "controller_type": self.controller_type,
                 "use_economizer": self.use_economizer,
+                "device_preset_id": self.device_preset_id,
+                "electrical": {
+                    "supply_voltage_v": self.supply_voltage_v,
+                    "power_factor": self.power_factor,
+                    "cable_length_m": self.cable_length_m,
+                    "cable_cross_section_mm2": self.cable_cross_section_mm2,
+                },
             },
         }
 
@@ -502,6 +625,9 @@ class LabState:
         comfort = config.get("comfort", {}) or {}
         mpc = config.get("mpc", {}) or {}
         lab = config.get("lab", {}) or {}
+        ou = config.get("outdoor_unit", {}) or {}
+        elec = lab.get("electrical", {}) or {}
+        ac_all = config.get("ac", {}) or {}
         kind = ac.get("inverter" if ac_kind == "inverter" else "fixed_speed", {}) or {}
         if ac_kind == "inverter":
             capacity = kind.get("max_cooling_capacity_w", 5200.0)
@@ -585,6 +711,27 @@ class LabState:
             weather_profile=(
                 lab.get("weather_profile") or sim.get("weather_profile") or "kashan"
             ),
+            floor_level=int(room.get("floor_level", 0)),
+            is_top_floor=bool(room.get("is_top_floor", False)),
+            adjacent_above=str(room.get("adjacent_above", "exterior")),
+            adjacent_below=str(room.get("adjacent_below", "exterior")),
+            window_open_fraction=float(room.get("window_open_fraction", 0.0)),
+            curtain_fraction=float(room.get("curtain_fraction", 0.0)),
+            window_azimuth_deg=float(room.get("window_azimuth_deg", 180.0)),
+            outdoor_unit_exposure=str(ou.get("exposure", "neutral")),
+            outdoor_canopy=bool(ou.get("canopy", False)),
+            outdoor_clearance_factor=float(ou.get("clearance_factor", 1.0)),
+            outdoor_wall_azimuth_deg=float(ou.get("wall_azimuth_deg", 180.0)),
+            outdoor_height_above_ground_m=float(ou.get("height_above_ground_m", 1.0)),
+            pipe_length_m=float(ou.get("pipe_length_m", 3.0)),
+            supply_voltage_v=float(elec.get("supply_voltage_v", 220.0)),
+            power_factor=float(elec.get("power_factor", 0.85)),
+            cable_length_m=float(elec.get("cable_length_m", 0.0)),
+            cable_cross_section_mm2=float(elec.get("cable_cross_section_mm2", 2.5)),
+            ac_mode=str(ac_all.get("mode", "cool")),
+            fan_speed=str(ac_all.get("fan_speed", "auto")),
+            swing_enabled=bool(ac_all.get("swing_enabled", False)),
+            device_preset_id=str(lab.get("device_preset_id", "")),
             parameter_evidence=lab.get("parameter_evidence", PARAMETER_EVIDENCE),
         )
 

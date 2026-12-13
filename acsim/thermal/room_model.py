@@ -97,6 +97,14 @@ class RoomParameters:
     equipment_gain_w_occupied: float = 250.0
     equipment_gain_w_unoccupied: float = 50.0
 
+    # دمای مرزی فضای مجاور بالا/پایین (V2، طبقه ساختمان). None یعنی
+    # همان دمای بیرون (رفتار تاریخی، پیش‌فرض خنثی)؛ عدد یعنی دمای ثابت
+    # فضای مجاور/زمین ASSUMED. فقط در مسیر 1R1C اعمال می‌شود.
+    adjacent_above_temp_c: float | None = None
+    adjacent_below_temp_c: float | None = None
+    # ASSUMED: سهم هرکدام از سقف و کف از UA کل (سهم دیوارها = باقیمانده)
+    floor_ceiling_ua_fraction: float = 0.15
+
 
 @dataclass
 class RoomState:
@@ -397,8 +405,23 @@ class EnhancedRoom:
                 self.wall_temperature_c - self.state.indoor_dry_bulb_c
             )
         else:
+            _t_out = weather.outdoor_dry_bulb_c
+            _t_above = (
+                self.params.adjacent_above_temp_c
+                if self.params.adjacent_above_temp_c is not None
+                else _t_out
+            )
+            _t_below = (
+                self.params.adjacent_below_temp_c
+                if self.params.adjacent_below_temp_c is not None
+                else _t_out
+            )
+            _f = self.params.floor_ceiling_ua_fraction
+            _tin = self.state.indoor_dry_bulb_c
             envelope_load_w = self.params.ua_w_per_k * (
-                weather.outdoor_dry_bulb_c - self.state.indoor_dry_bulb_c
+                (1.0 - 2.0 * _f) * (_t_out - _tin)
+                + _f * (_t_above - _tin)
+                + _f * (_t_below - _tin)
             )
 
         # ۲. بار خورشیدی (solar)
@@ -566,6 +589,9 @@ class Room:
         use_solar_incidence: bool = True,
         latitude_deg: float = 33.9667,
         longitude_deg: float = 51.4801,
+        infiltration_ach: float = 0.5,
+        adjacent_above_temp_c: float | None = None,
+        adjacent_below_temp_c: float | None = None,
     ):
         if window_area_m2 < 0:
             raise ValueError("window_area_m2 must be non-negative.")
@@ -584,6 +610,9 @@ class Room:
                 use_solar_incidence=use_solar_incidence,
                 latitude_deg=latitude_deg,
                 longitude_deg=longitude_deg,
+                infiltration_ach=infiltration_ach,
+                adjacent_above_temp_c=adjacent_above_temp_c,
+                adjacent_below_temp_c=adjacent_below_temp_c,
             ),
             initial_indoor_c=indoor_c,
         )

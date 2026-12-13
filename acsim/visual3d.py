@@ -99,6 +99,11 @@ def build_room_figure(
     setpoint_c: float | None = None,
     ac_on: bool = False,
     occupants: int = 0,
+    window_open_fraction: float = 0.0,
+    floor_level: int = 0,
+    outdoor_canopy: bool = False,
+    sun_azimuth_deg: float = 180.0,
+    sun_elevation_deg: float = 45.0,
 ) -> go.Figure:
     """شکل سه‌بعدی ساده اتاق را با Plotly می‌سازد.
 
@@ -116,6 +121,22 @@ def build_room_figure(
     if isinstance(occupants, bool) or int(occupants) != occupants or occupants < 0:
         raise ValueError(f"تعداد ساکنان باید عدد صحیح نامنفی باشد: {occupants!r}")
     occupant_count = int(occupants)
+    open_frac = float(window_open_fraction)
+    if not math.isfinite(open_frac) or not 0.0 <= open_frac <= 1.0:
+        raise ValueError("window_open_fraction باید بین ۰ و ۱ باشد.")
+    if (
+        isinstance(floor_level, bool)
+        or int(floor_level) != floor_level
+        or floor_level < 0
+    ):
+        raise ValueError(f"floor_level باید عدد صحیح نامنفی باشد: {floor_level!r}")
+    ghost_floors = min(5, int(floor_level))
+    sun_az = _validate_optional_temp("sun_azimuth_deg", sun_azimuth_deg)
+    sun_el = _validate_optional_temp("sun_elevation_deg", sun_elevation_deg)
+    if sun_az is None or not 0.0 <= sun_az <= 360.0:
+        raise ValueError("sun_azimuth_deg باید بین ۰ و ۳۶۰ باشد.")
+    if sun_el is None or not 0.0 <= sun_el <= 90.0:
+        raise ValueError("sun_elevation_deg باید بین ۰ و ۹۰ باشد.")
 
     wall_t = 0.08
     traces: list[Any] = []
@@ -178,11 +199,64 @@ def build_room_figure(
     traces.append(
         _cuboid(
             x_range=(win_x0, win_x1),
-            y_range=(width + wall_t, width + wall_t + 0.02),
+            y_range=(
+                width + wall_t + open_frac * 0.3,
+                width + wall_t + 0.02 + open_frac * 0.3,
+            ),
             z_range=(win_z0, win_z1),
             color=_WINDOW_COLOR,
-            opacity=0.65,
-            name="پنجره",
+            opacity=0.65 - 0.4 * open_frac,
+            name="پنجره" if open_frac == 0 else f"پنجره (بازشدن {open_frac:.0%})",
+        )
+    )
+
+    # یونیت خارجی پشت دیوار پنجره + سایبان اختیاری (V5)
+    traces.append(
+        _cuboid(
+            x_range=(length * 0.18, length * 0.18 + 0.85),
+            y_range=(width + wall_t + 0.45, width + wall_t + 0.8),
+            z_range=(0.1, 0.72),
+            color=_AC_ON_COLOR if ac_on else _AC_OFF_COLOR,
+            opacity=0.95,
+            name="یونیت خارجی (نمایشی)",
+        )
+    )
+    if outdoor_canopy:
+        traces.append(
+            _cuboid(
+                x_range=(length * 0.18 - 0.08, length * 0.18 + 0.93),
+                y_range=(width + wall_t + 0.35, width + wall_t + 0.95),
+                z_range=(0.82, 0.87),
+                color="#475569",
+                opacity=0.95,
+                name="سایبان یونیت خارجی",
+            )
+        )
+    for ghost_idx in range(1, ghost_floors + 1):
+        traces.append(
+            _cuboid(
+                x_range=(-wall_t, length + wall_t),
+                y_range=(-wall_t, width + wall_t),
+                z_range=(-ghost_idx * height - 0.12, -ghost_idx * height),
+                color=_WALL_SIDE_COLOR,
+                opacity=0.25,
+                name=f"طبقه زیرین {ghost_idx} (نمایشی)",
+            )
+        )
+    _sun_r = max(length, width) * 1.7
+    _sun_az_r = math.radians(sun_az)
+    _sun_el_r = math.radians(sun_el)
+    _sun_x = length / 2 + _sun_r * math.cos(_sun_el_r) * math.sin(_sun_az_r)
+    _sun_y = width / 2 - _sun_r * math.cos(_sun_el_r) * math.cos(_sun_az_r)
+    _sun_z = max(0.3, _sun_r * math.sin(_sun_el_r))
+    traces.append(
+        _cuboid(
+            x_range=(_sun_x - 0.18, _sun_x + 0.18),
+            y_range=(_sun_y - 0.18, _sun_y + 0.18),
+            z_range=(_sun_z - 0.18, _sun_z + 0.18),
+            color="#f59e0b",
+            opacity=0.95,
+            name="خورشید (نمایشی)",
         )
     )
 

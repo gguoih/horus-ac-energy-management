@@ -88,3 +88,4 @@ tests_backup/
 config_backup.json
 reference_unit_24000.previous.json
 *.py.bak
+webapp_built/
