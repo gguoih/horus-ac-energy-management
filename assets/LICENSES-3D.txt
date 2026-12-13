@@ -1,0 +1,8 @@
+3D asset licenses (vendored 2026-12-13, see docs/VIRTUAL_TWIN_REFERENCES.md)
+
+- ac_indoor.glb / ac_outdoor.glb: 3D Assets (3dassets.dev), CC0 1.0 Universal
+  https://creativecommons.org/publicdomain/zero/1.0/  (no attribution required)
+  Source: https://3dassets.dev/assets/home-appliances-and-utility-ac-indoor-split-354b27e3
+          https://3dassets.dev/assets/home-appliances-and-utility-ac-outdoor-unit-a298bd16
+- three.module.min.js / addons/*.js: three.js 0.160.0, MIT License
+  https://github.com/mrdoob/three.js/blob/r160/LICENSE

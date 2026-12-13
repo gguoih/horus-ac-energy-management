@@ -3681,14 +3681,60 @@ return Plotly;
 <label>تعرفه تخت (واحد/kWh)<input id="inTariffFlat" type="number" step="1" min="0" value="0"></label>
 <label>تعرفه اوج ۱۲ تا ۱۸ (واحد/kWh)<input id="inTariffPeak" type="number" step="1" min="0" value="0"></label>
 </div>
+<h2>محیط مجازی و یونیت خارجی</h2>
+<div class="grid" id="controlsV2">
+<label>مود دستگاه<select id="inAcMode"><option value="cool">سرمایش (Cool)</option><option value="dry">رطوبت‌گیری (Dry)</option><option value="fan">فقط فن (Fan)</option></select></label>
+<label>سرعت فن<select id="inFanSpeed"><option value="auto">خودکار</option><option value="low">کم</option><option value="med">متوسط</option><option value="high">زیاد</option></select></label>
+<label>یونیت خارجی در<select id="inExposure"><option value="neutral">خنثی (بدون اصلاح)</option><option value="sun">آفتاب کامل</option><option value="partial">آفتاب جزئی</option><option value="shade">سایه</option></select></label>
+<label>سایبان باز روی یونیت<input id="inCanopy" type="checkbox"></label>
+<label>فاصله آزاد گردش هوا (۰ تا ۱)<input id="inClearance" type="number" step="0.1" min="0" max="1" value="1"></label>
+<label>طول لوله رفت‌وبرگشت (m)<input id="inPipeLen" type="number" step="0.5" min="0.5" value="3"></label>
+<label>بازشدن پنجره (۰ تا ۱)<input id="inWinOpen" type="number" step="0.1" min="0" max="1" value="0"></label>
+<label>بسته‌بودن پرده (۰ تا ۱)<input id="inCurtain" type="number" step="0.1" min="0" max="1" value="0"></label>
+<label>طبقه ساختمان<input id="inFloor" type="number" step="1" min="0" max="50" value="0"></label>
+<label>فضای بالا<select id="inAdjAbove"><option value="exterior">بیرون</option><option value="conditioned">فضای مشروط (24°C)</option><option value="ground">زمین (18°C)</option></select></label>
+<label>فضای زیر<select id="inAdjBelow"><option value="exterior">بیرون</option><option value="conditioned">فضای مشروط (24°C)</option><option value="ground">زمین (18°C)</option></select></label>
+<label>ولتاژ ورودی (V)<input id="inSupplyV" type="number" step="1" min="100" max="300" value="220"></label>
+<label>ضریب توان<input id="inPf" type="number" step="0.05" min="0.1" max="1" value="0.85"></label>
+<label>طول کابل (m)<input id="inCableLen" type="number" step="1" min="0" value="0"></label>
+<label>سطح مقطع کابل (mm²)<input id="inCableMm2" type="number" step="0.5" min="0.5" value="2.5"></label>
+</div>
+<div class="row">
+<button id="btnPresetSun" type="button" class="secondary">☀️ پریست: یونیت در آفتاب</button>
+<button id="btnPresetShade" type="button">🌿 پریست: یونیت در سایه (گردش باز)</button>
+</div>
 <div class="row">
 <label>نوع کولر<select id="inAcKind"><option value="fixed_speed">دورثابت</option><option value="inverter">اینورتر</option></select></label>
 <label>کنترلر<select id="inController"><option value="legacy">ترموستات (Legacy)</option><option value="pid">PID</option><option value="mpc">MPC</option></select></label>
+<label>پروفایل آب‌وهوا (مختصات)<select id="inWeatherProfile"><option value="kashan">کاشان</option><option value="tehran">تهران (مهرآباد)</option><option value="ahvaz">اهواز</option><option value="bandar_abbas">بندرعباس</option><option value="rasht">رشت</option><option value="mashhad">مشهد</option></select></label>
+<label>پریست تعرفه<select id="inTariffPreset"><option value="user_flat">تخت کاربر</option><option value="supply_1405">هزینه تأمین ۱۴۰۵ (۱۳۲۵۶ ریال)</option><option value="household_1405">خانگی پلکانی ۱۴۰۵ (ماهانه)</option></select></label>
+<label>منطقه خانگی<select id="inHhRegion"><option value="ordinary">عادی</option><option value="hot1">منطقه گرم ۱</option><option value="hot2">منطقه گرم ۲</option><option value="hot3">منطقه گرم ۳</option><option value="hot4">منطقه گرم ۴</option></select></label>
+<label>ماه گرم منطقه<input id="inHhHot" type="checkbox" checked></label>
+<label>مصرف ماهانه (kWh/month)<input id="inMonthlyKwh" type="number" step="10" min="0" value="300"></label>
 <button id="btnRun" type="button">▶️ اجرای شبیه‌سازی</button>
 <button id="btnCompare" type="button" class="secondary">⚖️ مقایسه کنترلرها</button>
 <button id="btnUa" type="button" class="secondary">🧱 آزمایش عایق UA</button>
 </div>
 <p>با تغییر هر کنترل، شبیه‌سازی زنده اجرا می‌شود.</p>
+<p class="note">توجه: نسخه مرورگر فایل EPW را بارگذاری نمی‌کند؛ انتخاب «پروفایل آب‌وهوا» فقط عرض/طول جغرافیایی را تنظیم می‌کند (مختصات تقریبی شهرها، ASSUMED) و دمای بیرون همچنان با پروفایل سینوسی سنتیک ساخته می‌شود. داده واقعی شش شهر در نسخه پایتون/داشبورد Streamlit در دسترس است.</p>
+</section>
+
+<section class="card">
+<div id="householdOut" class="note">ماشین‌حساب خانگی ۱۴۰۵: پریست «خانگی پلکانی» را انتخاب کنید.</div>
+</section>
+
+<section class="card">
+<h2>🏠 دوقلوی مجازی سه‌بعدی (Three.js)</h2>
+<p class="note">روی هر جزء (یونیت داخلی، یونیت خارجی، پنجره، سقف/کف) کلیک کنید تا کنترل مربوطه باز شود. خورشید با ساعت و تاریخ واقعی همان روز حرکت می‌کند؛ فن یونیت خارجی و پره یونیت داخلی با پخش اجرای شبیه‌سازی می‌چرخند. برای بازشدن صحنه، صفحه باید از یک سرور استاتیک (مثل GitHub Pages) سرو شود، نه file://. مدل‌های سه‌بعدی: CC0 — جزئیات در assets/LICENSES-3D.txt.</p>
+<div id="scene3d" style="width:100%;height:520px;background:#dbeafe;border-radius:12px;overflow:hidden"></div>
+<div class="grid">
+<label>ساعت خورشید (UTC)<input id="inSunHour" type="number" step="0.25" min="0" max="24" value="12"></label>
+<label>سرعت پخش<input id="inPlaySpeed" type="number" step="60" min="0" value="600"></label>
+</div>
+<div class="row">
+<button id="btnPlay3d" type="button">▶️ پخش اجرای شبیه‌سازی</button>
+<span>دما: <b id="liveTemp">—</b></span><span>توان: <b id="livePower">—</b></span><span>جریان: <b id="liveCurrent">—</b></span><span>وضعیت: <b id="liveState">—</b></span>
+</div>
 </section>
 
 <section class="card">
@@ -3780,6 +3826,21 @@ function clearSky(ms, latDeg, lonDeg){
 function outdoorAt(hourFloat, meanC, ampC){
   return meanC + ampC*Math.sin(2*Math.PI*((hourFloat % 24) - 9)/24);
 }
+function condenserInletDeltaC(exposure, canopy, clearanceFactor, irradianceWm2, pipeLengthM){
+  const frac = Math.min(1, Math.max(0, (Number(irradianceWm2) || 0)/800));
+  const baseMap = {neutral: 0, sun: 2.0, partial: 0.8, shade: -0.5};
+  let base = (Object.prototype.hasOwnProperty.call(baseMap, exposure) ? baseMap[exposure] : 0) * frac;
+  if (canopy) base *= 0.3;
+  const clearance = Math.min(1, Math.max(0, Number(clearanceFactor ?? 1)));
+  const pipeLen = Number(pipeLengthM ?? 3);
+  const pipeExtra = Math.min(1, Math.max(0, (pipeLen - 3)*0.05));
+  return Math.max(-1, Math.min(5, base + (1 - clearance)*3 + pipeExtra));
+}
+function adjacentBoundaryTemp(boundary, toutC){
+  if (boundary === "conditioned") return 24.0;
+  if (boundary === "ground") return 18.0;
+  return toutC;
+}
 function createPid(){
   const kp = 20.0, ki = 5.0, kd = 1.0, windup = 100.0;
   let integral = 0, prevError = 0, hasPrev = false;
@@ -3822,13 +3883,25 @@ function simulateCase(p){
   const dtH = p.dtMin/60;
   const steps = Math.max(1, Math.round(p.durationH/dtH));
   const volume = p.lengthM*p.widthM*p.heightM;
-  const hInf = 0.33*volume*p.ach;
+  const winOpen = clamp01(p.windowOpenFraction ?? 0);
+  const curtainF = clamp01(p.curtainFraction ?? 0);
+  const hInf = 0.33*volume*((p.ach || 0) + winOpen*3.0);
+  const shadingBase = p.shading ?? 0.7;
+  const shadingEff = shadingBase*(1 - curtainF) + 0.15*curtainF;
+  const fanFactorMap = {auto: 1.0, low: 0.55, med: 0.8, high: 1.15};
+  const fanFactor = fanFactorMap[p.fanSpeed || "auto"] ?? 1.0;
+  const exposure = p.outdoorExposure || "neutral";
+  const clearanceF = p.clearanceFactor ?? 1;
+  const pipeLenM = p.pipeLengthM ?? 3;
+  const acMode = p.acMode || "cool";
+  const derCap = function(t){ return Math.min(1.2, Math.max(0.5, 1 - 0.005*(t - 35))); };
+  const derCop = function(t){ return Math.min(1.5, Math.max(0.5, 1 - 0.01*(t - 35))); };
   const cop = p.inputW > 0 ? p.capacityW/p.inputW : 3.0;
   const pid = createPid();
   let tin = p.initialC, on = false, onH = 0, offH = 1e9;
   let energyKwh = 0, cost = 0, overtempCh = 0, starts = 0, prevF = 0, peakPowerW = 0;
   let indoorSum = 0;
-  const times = [], indoors = [], outdoors = [], setpoints = [], powers = [];
+  const times = [], indoors = [], outdoors = [], setpoints = [], powers = [], condenserDeltas = [];
   for (let k = 0; k < steps; k++){
     const tH = k*dtH;
     const ms = p.startMs + tH*3600000;
@@ -3836,7 +3909,10 @@ function simulateCase(p){
     const hod = d.getUTCHours() + d.getUTCMinutes()/60 + d.getUTCSeconds()/3600;
     const tout = outdoorAt(hod, p.meanOutC, p.ampOutC);
     const sky = clearSky(ms, p.latDeg, p.lonDeg);
-    const solarW = sky.ghi * p.windowAreaM2 * p.shading * 0.85;
+    const solarW = sky.ghi * p.windowAreaM2 * shadingEff * 0.85;
+    const deltaC = condenserInletDeltaC(exposure, !!p.outdoorCanopy, clearanceF, sky.ghi, pipeLenM);
+    const tCond = tout + deltaC;
+    condenserDeltas.push(deltaC);
     let occupied;
     if (p.occStart <= p.occEnd) occupied = hod >= p.occStart && hod < p.occEnd;
     else occupied = hod >= p.occStart || hod < p.occEnd;
@@ -3858,21 +3934,30 @@ function simulateCase(p){
         f = on ? 1 : 0;
       }
     }
+    if (acMode === "fan") f = 0;
     if (f > 0 && prevF === 0) starts++;
     prevF = f;
     let coolingW = 0, powerW = 0;
-    if (f > 0){
+    if (acMode === "fan"){
+      powerW = p.fanW * fanFactor;
+    } else if (f > 0){
+      const capF = derCap(tCond)/derCap(tout);
+      const copF = derCop(tCond)/derCop(tout);
       if (p.acKind === "inverter"){
         const fracEff = Math.max(f, p.minFraction);
-        coolingW = fracEff * p.capacityW;
-        powerW = p.fanW + p.inputW * fracEff;
+        coolingW = fracEff * p.capacityW * capF;
+        powerW = p.fanW * fanFactor + p.inputW * fracEff * (capF/copF);
       } else {
-        coolingW = f * p.capacityW;
-        powerW = f * p.inputW + p.fanW;
+        coolingW = f * p.capacityW * capF;
+        powerW = f * p.inputW * (capF/copF) + p.fanW * fanFactor;
       }
+      if (acMode === "dry") coolingW *= 0.75;
     }
     if (on){ onH += dtH; } else { offH += dtH; }
-    const netW = (p.ua + hInf)*(tout - tin) + internalW + solarW - coolingW;
+    const tAbove = adjacentBoundaryTemp(p.adjacentAbove, tout);
+    const tBelow = adjacentBoundaryTemp(p.adjacentBelow, tout);
+    const toutEnv = 0.7*tout + 0.15*tAbove + 0.15*tBelow;
+    const netW = p.ua*(toutEnv - tin) + hInf*(tout - tin) + internalW + solarW - coolingW;
     tin += netW/p.capWh*dtH;
     const eStep = powerW*dtH/1000;
     energyKwh += eStep;
@@ -3889,11 +3974,49 @@ function simulateCase(p){
     timesH: times, indoorC: indoors, outdoorC: outdoors, setpointC: setpoints, powerW: powers,
     energyKwh: energyKwh, meanIndoorC: indoorSum/totalH, finalIndoorC: tin,
     overtempCh: overtempCh, starts: starts, cost: cost,
-    peakCurrentA: (peakPowerW/0.85)/220.0
+    condenserDeltaC: condenserDeltas,
+    peakCurrentA: (peakPowerW/(p.powerFactor ?? 0.85))/(p.supplyV ?? 220.0)
   };
 }
+const SUPPLY_COST_IRR_PER_KWH_1405 = 13256.0;
+const HOUSEHOLD_BANDS_1405 = {
+  ordinary: [[0, 100, 0.146], [100, 200, 0.17], [200, 300, 0.365]],
+  hot4: [[0, 100, 0.128], [100, 200, 0.151], [200, 300, 0.26], [300, 450, 0.42]],
+  hot3: [[0, 600, 0.122]],
+  hot2: [[0, 1000, 0.107], [1000, 1500, 0.25]],
+  hot1: [[0, 1000, 0.048], [1000, 2000, 0.054], [2000, 2500, 0.06]]
+};
+function householdTariff1405(region, hotSeason, monthlyKwh){
+  if (!Object.prototype.hasOwnProperty.call(HOUSEHOLD_BANDS_1405, region)) throw new Error("unknown region: " + region);
+  const total = Number(monthlyKwh);
+  if (!Number.isFinite(total) || total < 0) throw new Error("monthly_kwh must be finite and >= 0");
+  const bands = (region === "ordinary" || !hotSeason) ? HOUSEHOLD_BANDS_1405.ordinary : HOUSEHOLD_BANDS_1405[region];
+  const limit = bands[bands.length - 1][1];
+  if (total > limit) throw new Error("مصرف بالاتر از حد جدول زیر الگو است (فاز 5c)");
+  const rows = [];
+  let costTotal = 0;
+  for (const b of bands){
+    const inBand = Math.max(0, Math.min(total, b[1]) - b[0]);
+    if (inBand <= 0) continue;
+    const price = b[2] * SUPPLY_COST_IRR_PER_KWH_1405;
+    const cost = inBand * price;
+    costTotal += cost;
+    rows.push({lowerKwh: b[0], upperKwh: b[1], kwhInBand: inBand, multiplier: b[2], pricePerKwhIrr: price, costIrr: cost});
+  }
+  return {region: region, hotSeason: !!hotSeason, monthlyKwh: total,
+    supplyCostIrrPerKwh: SUPPLY_COST_IRR_PER_KWH_1405, effectiveDate: "1405-02-01",
+    bands: rows, totalCostIrr: costTotal, provenance: "REFERENCE_DATA"};
+}
+const WEATHER_PROFILES_JS = {
+  kashan: {labelFa: "کاشان", latDeg: 33.98, lonDeg: 51.44},
+  tehran: {labelFa: "تهران (مهرآباد)", latDeg: 35.42, lonDeg: 51.33},
+  ahvaz: {labelFa: "اهواز", latDeg: 31.32, lonDeg: 48.67},
+  bandar_abbas: {labelFa: "بندرعباس", latDeg: 27.22, lonDeg: 56.27},
+  rasht: {labelFa: "رشت", latDeg: 37.28, lonDeg: 49.58},
+  mashhad: {labelFa: "مشهد", latDeg: 36.24, lonDeg: 59.60}
+};
 if (typeof module !== "undefined" && module.exports){
-  module.exports = {solarPosition, extraterrestrial, airMass, clearSky, outdoorAt, createPid, mpcPct, simulateCase};
+  module.exports = {solarPosition, extraterrestrial, airMass, clearSky, outdoorAt, createPid, mpcPct, simulateCase, householdTariff1405, HOUSEHOLD_BANDS_1405, SUPPLY_COST_IRR_PER_KWH_1405, WEATHER_PROFILES_JS, condenserInletDeltaC, adjacentBoundaryTemp};
 }
 // === CORE END ===
 </script>
@@ -3920,12 +4043,42 @@ function readParams(){
     latDeg: num("inLat", 33.98), lonDeg: num("inLon", 51.44), startMs: startMs,
     tariffFlat: num("inTariffFlat", 0), tariffPeak: num("inTariffPeak", 0),
     occStart: 8, occEnd: 23,
-    acKind: $("inAcKind").value, controller: $("inController").value
+    acKind: $("inAcKind").value, controller: $("inController").value,
+    acMode: $("inAcMode") ? $("inAcMode").value : "cool",
+    fanSpeed: $("inFanSpeed") ? $("inFanSpeed").value : "auto",
+    outdoorExposure: $("inExposure") ? $("inExposure").value : "neutral",
+    outdoorCanopy: $("inCanopy") ? $("inCanopy").checked : false,
+    clearanceFactor: num("inClearance", 1),
+    pipeLengthM: num("inPipeLen", 3),
+    windowOpenFraction: num("inWinOpen", 0),
+    curtainFraction: num("inCurtain", 0),
+    floorLevel: Math.round(num("inFloor", 0)),
+    adjacentAbove: $("inAdjAbove") ? $("inAdjAbove").value : "exterior",
+    adjacentBelow: $("inAdjBelow") ? $("inAdjBelow").value : "exterior",
+    supplyV: num("inSupplyV", 220),
+    powerFactor: num("inPf", 0.85),
+    cableLengthM: num("inCableLen", 0),
+    cableMm2: num("inCableMm2", 2.5)
   };
 }
 function fmt(v, nd){ return Number.isFinite(v) ? v.toFixed(nd) : "UNKNOWN"; }
+function renderHousehold(){
+  const out = $("householdOut");
+  if (!out) return;
+  if ($("inTariffPreset").value !== "household_1405"){
+    out.textContent = "ماشین‌حساب خانگی ۱۴۰۵: پریست «خانگی پلکانی» را انتخاب کنید.";
+    return;
+  }
+  try {
+    const r = householdTariff1405($("inHhRegion").value, $("inHhHot").checked, num("inMonthlyKwh", 300));
+    out.textContent = "هزینه ماهانه برآوردی خانوار ( REFERENCE_DATA، تا الگوی مصرف): " + Math.round(r.totalCostIrr).toLocaleString("en-US") + " ریال — باندها: " + r.bands.length;
+  } catch (err) {
+    out.textContent = "محاسبه خانگی ممکن نیست: " + err.message;
+  }
+}
 function runAndRender(){
   if (typeof Plotly === "undefined"){ $("chartTemp").textContent = "Plotly بارگذاری نشد."; return null; }
+  renderHousehold();
   const res = simulateCase(readParams());
   $("kpiEnergy").textContent = fmt(res.energyKwh, 2) + " kWh";
   $("kpiMean").textContent = fmt(res.meanIndoorC, 2) + " °C";
@@ -3939,6 +4092,9 @@ function runAndRender(){
   Plotly.newPlot("chartPower", [
     {x: res.timesH, y: res.powerW, mode: "lines", fill: "tozeroy", name: "توان ورودی (W)"}
   ], {title: "توان ورودی کولر (SIMULATED)", xaxis: {title: "ساعت"}, yaxis: {title: "W"}}, {responsive: true});
+  window.__horusLast = res;
+  window.__horusParams = readParams();
+  if (window.__horus3dRefresh) window.__horus3dRefresh(res, window.__horusParams);
   return res;
 }
 function compareControllers(){
@@ -3974,9 +4130,406 @@ $("btnRun").addEventListener("click", function(){ runAndRender(); });
 $("btnCompare").addEventListener("click", compareControllers);
 $("btnUa").addEventListener("click", uaSweep);
 $("controls").addEventListener("input", function(){ runAndRender(); });
+const _v2 = $("controlsV2");
+if (_v2){ _v2.addEventListener("input", function(){ runAndRender(); }); }
+function _presetExposure(exp, canopy){
+  if ($("inExposure")) $("inExposure").value = exp;
+  if ($("inCanopy")) $("inCanopy").checked = canopy;
+  if ($("inClearance")) $("inClearance").value = 1;
+  runAndRender();
+}
+if ($("btnPresetSun")) $("btnPresetSun").addEventListener("click", function(){ _presetExposure("sun", false); });
+if ($("btnPresetShade")) $("btnPresetShade").addEventListener("click", function(){ _presetExposure("shade", false); });
 $("inController").addEventListener("change", function(){ runAndRender(); });
 $("inAcKind").addEventListener("change", function(){ runAndRender(); });
+$("inWeatherProfile").addEventListener("change", function(){
+  const prof = WEATHER_PROFILES_JS[$("inWeatherProfile").value];
+  if (prof){ $("inLat").value = prof.latDeg; $("inLon").value = prof.lonDeg; }
+  runAndRender();
+});
+$("inTariffPreset").addEventListener("change", function(){
+  if ($("inTariffPreset").value === "supply_1405"){ $("inTariffFlat").value = SUPPLY_COST_IRR_PER_KWH_1405; }
+  runAndRender();
+});
 runAndRender();
+</script>
+<script type="importmap">
+{"imports":{"three":"./assets/three.module.min.js","three/addons/":"./assets/addons/"}}
+</script>
+<script type="module">
+"use strict";
+try {
+  const THREE = await import("three");
+  const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const container = document.getElementById("scene3d");
+  const rad2 = function(d){ return d*Math.PI/180; };
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87b5e5);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+  camera.position.set(7, 5, 9);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 1.2, 0);
+  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x8a7a5a, 0.8);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d9, 2.2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
+  sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+  sun.shadow.camera.far = 90;
+  sun.shadow.bias = -0.0004;
+  scene.add(sun); scene.add(sun.target);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshStandardMaterial({color: 0xb9c4a8, roughness: 1}));
+  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
+  scene.add(ground);
+  const grid = new THREE.GridHelper(80, 80, 0x8a9a7a, 0xcdd8c0);
+  grid.position.y = 0.01; scene.add(grid);
+  // north arrow (-Z)
+  const arrow = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6),
+    new THREE.MeshBasicMaterial({color: 0x0f766e}));
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35),
+    new THREE.MeshBasicMaterial({color: 0x0f766e}));
+  shaft.rotation.x = Math.PI/2; head.rotation.x = -Math.PI/2; head.position.z = -0.95;
+  arrow.add(shaft, head); arrow.position.set(3.4, 0.06, -3.4);
+  scene.add(arrow);
+
+  const MAT = {
+    wall: new THREE.MeshStandardMaterial({color: 0xf3ead8, roughness: 0.95, side: THREE.DoubleSide}),
+    wallLow: new THREE.MeshStandardMaterial({color: 0xf3ead8, roughness: 0.95, transparent: true, opacity: 0.35, side: THREE.DoubleSide}),
+    floorM: new THREE.MeshStandardMaterial({color: 0xcbb590, roughness: 0.9}),
+    ceil: new THREE.MeshStandardMaterial({color: 0xe8e2d4, roughness: 0.95, transparent: true, opacity: 0.55, side: THREE.DoubleSide}),
+    glass: new THREE.MeshPhysicalMaterial({color: 0x9fd8f0, transparent: true, opacity: 0.45, roughness: 0.1}),
+    curtainM: new THREE.MeshStandardMaterial({color: 0xb3543f, transparent: true, opacity: 0.85, roughness: 1, side: THREE.DoubleSide}),
+    ghost: new THREE.MeshStandardMaterial({color: 0x9db4c8, transparent: true, opacity: 0.16, roughness: 1}),
+    table: new THREE.MeshStandardMaterial({color: 0x8a5a2b, roughness: 0.8}),
+    person: new THREE.MeshStandardMaterial({color: 0x5b6ee1, roughness: 0.8}),
+    copper: new THREE.MeshStandardMaterial({color: 0xb87333, roughness: 0.45, metalness: 0.7}),
+    white: new THREE.MeshStandardMaterial({color: 0xf8f8f6, roughness: 0.55}),
+    dark: new THREE.MeshStandardMaterial({color: 0x3a4149, roughness: 0.7})
+  };
+  function box(w, h, d, mat, x, y, z, parent, focusId){
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+    if (focusId) m.userData.focusId = focusId;
+    (parent || scene).add(m); return m;
+  }
+  function normalizeGLB(obj, targetW){
+    const bb = new THREE.Box3().setFromObject(obj);
+    const size = new THREE.Vector3(); bb.getSize(size);
+    const center = new THREE.Vector3(); bb.getCenter(center);
+    const s = targetW / Math.max(0.01, size.x);
+    const wrap = new THREE.Group();
+    obj.scale.setScalar(s);
+    obj.position.set(-center.x*s, -bb.min.y*s, -center.z*s);
+    wrap.add(obj);
+    return {wrap: wrap, height: size.y*s};
+  }
+  let indoorGLB = null, outdoorGLB = null;
+  const loader = new GLTFLoader();
+  let building = null, fanBlades = null, vaneNode = null, statusDotMat = null, windowPivot = null, canopyMesh = null;
+  let lastRes = window.__horusLast || null;
+  let curParams = window.__horusParams || null;
+  let playheadH = 0, playing = false;
+
+  function fallbackIndoor(){
+    const g = new THREE.Group();
+    const body = box(0.95, 0.3, 0.24, MAT.white, 0, 0.15, 0, g, "indoor");
+    box(0.8, 0.07, 0.05, MAT.dark, 0, 0.06, 0.13, g, "indoor");
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10),
+      new THREE.MeshBasicMaterial({color: 0x64748b}));
+    dot.position.set(0.38, 0.2, 0.13); g.add(dot);
+    statusDotMat = dot.material;
+    g.userData.focusId = "indoor";
+    return g;
+  }
+  function fallbackOutdoor(){
+    const g = new THREE.Group();
+    box(0.85, 0.62, 0.32, MAT.white, 0, 0.36, 0, g, "outdoor");
+    const fan = new THREE.Group();
+    for (let i = 0; i < 5; i++){
+      const blade = box(0.09, 0.42, 0.015, MAT.dark, 0, 0, 0, fan);
+      blade.position.y = 0; blade.rotation.z = i*Math.PI*2/5;
+      blade.geometry.translate(0, 0.16, 0);
+    }
+    fan.position.set(0, 0.38, 0.18); g.add(fan);
+    fanBlades = fan;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 10),
+      new THREE.MeshBasicMaterial({color: 0x64748b}));
+    dot.position.set(0.34, 0.6, 0.17); g.add(dot);
+    g.userData.focusId = "outdoor";
+    return g;
+  }
+  function disposeGroup(gr){
+    gr.traverse(function(o){
+      if (o.geometry && !o.userData.sharedGLB) o.geometry.dispose();
+    });
+  }
+  function markSharedGLB(root){
+    root.traverse(function(o){ o.userData.sharedGLB = true; });
+  }
+  function buildRoom(p){
+    if (!p) return;
+    if (building){ scene.remove(building); disposeGroup(building); }
+    fanBlades = null; vaneNode = null; statusDotMat = null;
+    building = new THREE.Group();
+    const L = Math.max(1, p.lengthM || 4), W = Math.max(1, p.widthM || 3.5), H = Math.max(1.2, p.heightM || 2.7);
+    building.position.set(-L/2, 0, -W/2);
+    // floor + ceiling
+    box(L, 0.08, W, MAT.floorM, L/2, -0.04, W/2, building);
+    const ceil = box(L, 0.08, W, MAT.ceil, L/2, H+0.04, W/2, building, "shell");
+    ceil.castShadow = false;
+    // walls: left solid, front/right low translucent
+    box(0.08, H, W, MAT.wall, 0.04, H/2, W/2, building, "shell");
+    box(L, 0.9, 0.08, MAT.wallLow, L/2, 0.45, 0.04, building, "shell");
+    box(0.08, 0.9, W, MAT.wallLow, L-0.04, 0.45, W/2, building, "shell");
+    // back wall with real window hole
+    const area = Math.max(0.2, p.windowAreaM2 || 2);
+    const winW = Math.min(L*0.55, Math.max(0.6, Math.sqrt(area)*1.35));
+    const winH = Math.min(H*0.55, area/winW);
+    const winX0 = L*0.45, winY0 = H*0.32;
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0); shape.lineTo(L, 0); shape.lineTo(L, H); shape.lineTo(0, H); shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(winX0, winY0); hole.lineTo(winX0+winW, winY0);
+    hole.lineTo(winX0+winW, winY0+winH); hole.lineTo(winX0, winY0+winH); hole.closePath();
+    shape.holes.push(hole);
+    const backGeo = new THREE.ExtrudeGeometry(shape, {depth: 0.08, bevelEnabled: false});
+    const back = new THREE.Mesh(backGeo, MAT.wall);
+    back.position.z = W; back.castShadow = true; back.receiveShadow = true;
+    back.userData.focusId = "shell";
+    building.add(back);
+    // opening window pivot at left edge
+    windowPivot = new THREE.Group();
+    windowPivot.position.set(winX0, winY0, W+0.04);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), MAT.glass);
+    pane.position.x = winW/2; pane.position.y = winH/2;
+    pane.userData.focusId = "window";
+    windowPivot.add(pane);
+    windowPivot.rotation.y = -(p.windowOpenFraction || 0) * 1.15;
+    building.add(windowPivot);
+    // frame
+    box(winW+0.08, 0.05, 0.05, MAT.dark, winX0+winW/2, winY0+winH+0.02, W+0.04, building);
+    box(winW+0.08, 0.05, 0.05, MAT.dark, winX0+winW/2, winY0-0.02, W+0.04, building);
+    // curtain
+    const curtain = Math.min(1, Math.max(0, p.curtainFraction || 0));
+    if (curtain > 0.02){
+      const cm = new THREE.Mesh(new THREE.PlaneGeometry(winW*curtain, winH), MAT.curtainM);
+      cm.position.set(winX0 + winW*curtain/2, winY0+winH/2, W-0.07);
+      cm.userData.focusId = "window";
+      building.add(cm);
+    }
+    // furniture: table + persons
+    box(1.3, 0.06, 0.8, MAT.table, L*0.5, 0.74, W*0.45, building);
+    box(0.06, 0.74, 0.06, MAT.table, L*0.5-0.55, 0.37, W*0.45-0.3, building);
+    box(0.06, 0.74, 0.06, MAT.table, L*0.5+0.55, 0.37, W*0.45+0.3, building);
+    [ -0.5, 0.5 ].forEach(function(dx){
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.85, 10), MAT.person);
+      body.position.set(L*0.5+dx, 0.85, W*0.45 + (dx < 0 ? -0.62 : 0.62));
+      body.castShadow = true; building.add(body);
+      const headM = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), MAT.person);
+      headM.position.set(body.position.x, 1.45, body.position.z);
+      headM.castShadow = true; building.add(headM);
+    });
+    // indoor unit on back wall (inside)
+    let indoorObj;
+    if (indoorGLB){
+      const n = normalizeGLB(indoorGLB.clone(true), 0.95);
+      indoorObj = n.wrap;
+      markSharedGLB(indoorObj);
+      vaneNode = indoorObj.getObjectByName("vane") || null;
+    } else {
+      indoorObj = fallbackIndoor();
+    }
+    indoorObj.position.set(L*0.24, H-0.55, W-0.32);
+    indoorObj.userData.focusId = "indoor";
+    building.add(indoorObj);
+    if (!statusDotMat){
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 10),
+        new THREE.MeshBasicMaterial({color: 0x64748b}));
+      dot.position.set(0.4, 0.22, 0.16); indoorObj.add(dot);
+      statusDotMat = dot.material;
+    }
+    // outdoor unit outside back wall, on balcony slab when floor>0
+    const floorLvl = Math.max(0, Math.round(p.floorLevel || 0));
+    if (floorLvl > 0){
+      box(1.6, 0.08, 1.1, MAT.floorM, L*0.3, -0.04, W+0.62, building, "shell");
+    }
+    let outdoorObj;
+    if (outdoorGLB){
+      outdoorObj = normalizeGLB(outdoorGLB.clone(true), 0.85).wrap;
+      markSharedGLB(outdoorObj);
+    } else {
+      outdoorObj = fallbackOutdoor();
+    }
+    outdoorObj.position.set(L*0.3, 0.1, W+0.72);
+    outdoorObj.rotation.y = Math.PI;
+    outdoorObj.userData.focusId = "outdoor";
+    building.add(outdoorObj);
+    box(0.1, 0.1, 0.3, MAT.dark, L*0.3-0.3, 0.05, W+0.72, building);
+    box(0.1, 0.1, 0.3, MAT.dark, L*0.3+0.3, 0.05, W+0.72, building);
+    // canopy above outdoor unit
+    canopyMesh = box(1.25, 0.05, 0.85, MAT.dark, L*0.3, 1.12, W+0.72, building, "outdoor");
+    canopyMesh.rotation.x = 0.18;
+    canopyMesh.visible = !!p.outdoorCanopy;
+    // copper pipes indoor -> outdoor
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(L*0.24+0.5, H-0.28, W-0.1),
+      new THREE.Vector3(L*0.24+0.62, H-0.5, W+0.12),
+      new THREE.Vector3(L*0.3+0.35, 0.85, W+0.55),
+      new THREE.Vector3(L*0.3+0.3, 0.55, W+0.72)
+    ]);
+    const pipe = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.028, 8), MAT.copper);
+    pipe.castShadow = true;
+    pipe.userData.focusId = "outdoor";
+    building.add(pipe);
+    // ghost floors below for floor_level
+    for (let i = 1; i <= Math.min(5, floorLvl); i++){
+      const gh = box(L, H, W, MAT.ghost, L/2, -i*H - 0.04, W/2, building, "shell");
+      gh.castShadow = false;
+    }
+    scene.add(building);
+    resize();
+  }
+  function resize(){
+    const w = container.clientWidth || 800, h = container.clientHeight || 520;
+    renderer.setSize(w, h);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  function sunPositionFor(hourUTC, p){
+    const dateVal = (document.getElementById("inDate") || {}).value || "2026-07-01";
+    const ms = Date.parse(dateVal + "T00:00:00Z") + hourUTC*3600000;
+    const fn = window.solarPosition;
+    if (typeof fn === "function"){
+      try { return fn(ms, p.latDeg || 33.98, p.lonDeg || 51.44); } catch (e) { /* fallthrough */ }
+    }
+    const el = Math.max(0, 70*Math.sin(Math.PI*(hourUTC-6)/12));
+    return {elevationDeg: el, azimuthDeg: 90 + (hourUTC-6)*15};
+  }
+  function updateSun(hourUTC){
+    const p = curParams || {};
+    const pos = sunPositionFor(hourUTC, p);
+    const el = rad2(Math.max(0, pos.elevationDeg)), az = rad2(pos.azimuthDeg);
+    sun.position.set(Math.sin(az)*Math.cos(el)*32, Math.max(0.6, Math.sin(el)*32), -Math.cos(az)*Math.cos(el)*32);
+    sun.target.position.set(0, 1, 0);
+    const dayF = Math.min(1, Math.max(0, Math.sin(el)*1.6));
+    sun.intensity = pos.elevationDeg > 0 ? 0.4 + 2.0*dayF : 0;
+    hemi.intensity = 0.25 + 0.6*dayF;
+    scene.background.setHex(0x87b5e5).lerp(new THREE.Color(0x111827), 1-dayF);
+  }
+  function updatePlayhead(){
+    const res = lastRes, p = curParams;
+    if (!res || !p) return;
+    const n = res.timesH.length;
+    if (!n) return;
+    const dtH = Math.max(0.001, (p.dtMin || 5)/60);
+    const idx = Math.min(n-1, Math.max(0, Math.floor(playheadH/dtH)));
+    const power = res.powerW[idx] || 0;
+    document.getElementById("liveTemp").textContent = (res.indoorC[idx] || 0).toFixed(1) + " °C";
+    document.getElementById("livePower").textContent = Math.round(power) + " W";
+    const curr = power/((p.powerFactor || 0.85)*(p.supplyV || 220));
+    document.getElementById("liveCurrent").textContent = curr.toFixed(2) + " A";
+    const on = power > 10;
+    document.getElementById("liveState").textContent = (p.acMode === "fan") ? "فن" : (on ? "روشن" : "خاموش");
+    if (statusDotMat) statusDotMat.color.setHex(on ? 0x22c55e : 0x64748b);
+    const hodInput = document.getElementById("inSunHour");
+    let startHod = 12;
+    try {
+      const tv = (document.getElementById("inTime") || {}).value || "12:00";
+      const parts = tv.split(":"); startHod = (parseInt(parts[0]) || 0) + (parseInt(parts[1]) || 0)/60;
+    } catch (e) {}
+    const sunHour = (startHod + playheadH) % 24;
+    if (hodInput && document.activeElement !== hodInput) hodInput.value = sunHour.toFixed(2);
+    updateSun(sunHour);
+  }
+  window.__horus3dRefresh = function(res, p){
+    lastRes = res; curParams = p; playheadH = 0;
+    buildRoom(p);
+    updatePlayhead();
+  };
+  loader.load("./assets/ac_indoor.glb", function(g){
+    indoorGLB = g.scene;
+    if (curParams) buildRoom(curParams);
+  }, undefined, function(){ indoorGLB = null; });
+  loader.load("./assets/ac_outdoor.glb", function(g){
+    outdoorGLB = g.scene;
+    if (curParams) buildRoom(curParams);
+  }, undefined, function(){ outdoorGLB = null; });
+  const btnPlay = document.getElementById("btnPlay3d");
+  if (btnPlay) btnPlay.addEventListener("click", function(){
+    playing = !playing;
+    btnPlay.textContent = playing ? "⏸ توقف" : "▶️ پخش اجرای شبیه‌سازی";
+    if (playing && lastRes && playheadH >= (lastRes.timesH[lastRes.timesH.length-1] || 0)) playheadH = 0;
+  });
+  const sunHourInput = document.getElementById("inSunHour");
+  if (sunHourInput) sunHourInput.addEventListener("input", function(){
+    playing = false;
+    if (btnPlay) btnPlay.textContent = "▶️ پخش اجرای شبیه‌سازی";
+    const v = parseFloat(sunHourInput.value);
+    if (Number.isFinite(v)) updateSun(v);
+  });
+  // click-to-focus controls
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const focusMap = {indoor: "inAcMode", outdoor: "inExposure", window: "inWinOpen", shell: "inFloor"};
+  renderer.domElement.addEventListener("pointerdown", function(ev){
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((ev.clientX - rect.left)/rect.width)*2 - 1;
+    pointer.y = -((ev.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(scene.children, true);
+    for (const hit of hits){
+      let o = hit.object;
+      while (o){
+        if (o.userData && o.userData.focusId){
+          const el = document.getElementById(focusMap[o.userData.focusId]);
+          if (el){ el.scrollIntoView({behavior: "smooth", block: "center"}); el.focus({preventScroll: true}); el.style.outline = "3px solid #0F766E"; setTimeout(function(){ el.style.outline = ""; }, 1600); }
+          break;
+        }
+        o = o.parent;
+      }
+      if (hits.length) break;
+    }
+  });
+  // initial build
+  const rp = window.readParams;
+  if (typeof rp === "function" && !curParams){ try { curParams = rp(); } catch (e) {} }
+  if (curParams) buildRoom(curParams);
+  updateSun(parseFloat((document.getElementById("inSunHour") || {}).value || "12"));
+  resize();
+  let lastTs = performance.now();
+  renderer.setAnimationLoop(function(){
+    const now = performance.now();
+    const dtReal = Math.max(0, (now - lastTs)/1000);
+    lastTs = now;
+    if (playing && lastRes && lastRes.timesH.length){
+      const speed = parseFloat((document.getElementById("inPlaySpeed") || {}).value || "600");
+      playheadH += dtReal * (Number.isFinite(speed) ? speed : 600) / 3600;
+      const total = lastRes.timesH[lastRes.timesH.length-1] || 0;
+      if (playheadH >= total){ playheadH = total; playing = false; if (btnPlay) btnPlay.textContent = "▶️ پخش اجرای شبیه‌سازی"; }
+      updatePlayhead();
+    }
+    const onNow = lastRes && curParams && Math.abs(playheadH) >= 0
+      ? (function(){ const dtH = Math.max(0.001, ((curParams && curParams.dtMin) || 5)/60); const idx = Math.min((lastRes.timesH.length||1)-1, Math.max(0, Math.floor(playheadH/dtH))); return (lastRes.powerW[idx] || 0) > 10; })()
+      : false;
+    if (fanBlades && onNow) fanBlades.rotation.z += dtReal*18;
+    if (vaneNode && onNow) vaneNode.rotation.x = Math.sin(now/700)*0.45;
+    controls.update();
+    renderer.render(scene, camera);
+  });
+} catch (err) {
+  const c = document.getElementById("scene3d");
+  if (c) c.innerHTML = "<p style='padding:16px'>صحنه سه‌بعدی بارگذاری نشد (WebGL در دسترس نیست یا ماژول‌ها لود نشدند): " + err.message + "</p>";
+}
 </script>
 </body>
 </html>
