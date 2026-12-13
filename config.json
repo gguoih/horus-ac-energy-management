@@ -43,10 +43,24 @@
                     "unoccupied_setpoint_c":  27.0,
                     "deadband_c":  0.6
                 },
+    "pid":  {
+                "kp":  20.0,
+                "ki":  5.0,
+                "kd":  1.0,
+                "derivative_on_measurement":  false,
+                "derivative_filter_tau_hours":  0.0,
+                "evidence":  "ASSUMED - uncalibrated defaults; R7 derivative upgrades opt-in"
+            },
     "mpc":  {
                 "horizon_hours":  2.0,
                 "energy_weight":  1.0,
                 "comfort_weight":  10.0,
+                "optimizer":  "grid",
+                "min_on_steps":  0,
+                "min_off_steps":  0,
+                "max_delta_pct_per_step":  100.0,
+                "min_on_output_pct":  25.0,
+                "energy_price_irr_per_kwh":  null,
                 "evidence":  "ASSUMED - uncalibrated defaults; validate weights before research use"
             }
 }

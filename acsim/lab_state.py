@@ -69,6 +69,13 @@ _NUMERIC_FIELDS = (
     "mpc_horizon_hours",
     "mpc_energy_weight",
     "mpc_comfort_weight",
+    "mpc_max_delta_pct_per_step",
+    "mpc_min_on_output_pct",
+    "mpc_energy_price_irr_per_kwh",
+    "pid_kp",
+    "pid_ki",
+    "pid_kd",
+    "pid_derivative_filter_tau_hours",
     "tariff_per_kwh",
 )
 
@@ -78,6 +85,7 @@ _BOOL_FIELDS = (
     "use_economizer",
     "power_unknown",
     "use_solar_incidence",
+    "pid_derivative_on_measurement",
 )
 
 
@@ -138,6 +146,17 @@ class LabState:
     mpc_horizon_hours: float = 2.0
     mpc_energy_weight: float = 1.0
     mpc_comfort_weight: float = 10.0
+    mpc_optimizer: str = "grid"
+    mpc_min_on_steps: int = 0
+    mpc_min_off_steps: int = 0
+    mpc_max_delta_pct_per_step: float = 100.0
+    mpc_min_on_output_pct: float = 25.0
+    mpc_energy_price_irr_per_kwh: float = 0.0
+    pid_kp: float = 20.0
+    pid_ki: float = 5.0
+    pid_kd: float = 1.0
+    pid_derivative_on_measurement: bool = False
+    pid_derivative_filter_tau_hours: float = 0.0
     tariff_per_kwh: float = 0.0
     weather_profile: str = "kashan"
     parameter_evidence: str = PARAMETER_EVIDENCE
@@ -277,6 +296,38 @@ class LabState:
             "mpc_comfort_weight نباید منفی باشد.",
         )
         chk(
+            "mpc_max_delta_pct_per_step",
+            0 < vals.get("mpc_max_delta_pct_per_step", 0) <= 100,
+            "mpc_max_delta_pct_per_step باید در بازه (۰، ۱۰۰] باشد.",
+        )
+        chk(
+            "mpc_min_on_output_pct",
+            0 <= vals.get("mpc_min_on_output_pct", -1) <= 100,
+            "mpc_min_on_output_pct باید در بازه [۰، ۱۰۰] باشد.",
+        )
+        chk(
+            "mpc_energy_price_irr_per_kwh",
+            vals.get("mpc_energy_price_irr_per_kwh", -1) >= 0,
+            "mpc_energy_price_irr_per_kwh نباید منفی باشد (۰ یعنی بدون قیمت).",
+        )
+        chk(
+            "pid_derivative_filter_tau_hours",
+            vals.get("pid_derivative_filter_tau_hours", -1) >= 0,
+            "pid_derivative_filter_tau_hours نباید منفی باشد.",
+        )
+        if self.mpc_optimizer not in ("grid", "slsqp"):
+            errors.append(
+                f"mpc_optimizer نامعتبر است: {self.mpc_optimizer!r} (مجاز: ('grid', 'slsqp'))."
+            )
+        for step_field in ("mpc_min_on_steps", "mpc_min_off_steps"):
+            step_value = getattr(self, step_field)
+            if (
+                isinstance(step_value, bool)
+                or not isinstance(step_value, int)
+                or step_value < 0
+            ):
+                errors.append(f"{step_field} باید عدد صحیح نامنفی باشد.")
+        chk(
             "tariff_per_kwh",
             vals.get("tariff_per_kwh", -1) >= 0,
             "tariff_per_kwh نباید منفی باشد.",
@@ -410,6 +461,24 @@ class LabState:
                 "horizon_hours": self.mpc_horizon_hours,
                 "energy_weight": self.mpc_energy_weight,
                 "comfort_weight": self.mpc_comfort_weight,
+                "optimizer": self.mpc_optimizer,
+                "min_on_steps": self.mpc_min_on_steps,
+                "min_off_steps": self.mpc_min_off_steps,
+                "max_delta_pct_per_step": self.mpc_max_delta_pct_per_step,
+                "min_on_output_pct": self.mpc_min_on_output_pct,
+                "energy_price_irr_per_kwh": (
+                    self.mpc_energy_price_irr_per_kwh
+                    if self.mpc_energy_price_irr_per_kwh > 0
+                    else None
+                ),
+                "evidence": MPC_EVIDENCE_LABEL,
+            },
+            "pid": {
+                "kp": self.pid_kp,
+                "ki": self.pid_ki,
+                "kd": self.pid_kd,
+                "derivative_on_measurement": self.pid_derivative_on_measurement,
+                "derivative_filter_tau_hours": self.pid_derivative_filter_tau_hours,
                 "evidence": MPC_EVIDENCE_LABEL,
             },
             "lab": {
@@ -497,6 +566,21 @@ class LabState:
             mpc_horizon_hours=mpc.get("horizon_hours", 2.0),
             mpc_energy_weight=mpc.get("energy_weight", 1.0),
             mpc_comfort_weight=mpc.get("comfort_weight", 10.0),
+            mpc_optimizer=mpc.get("optimizer", "grid"),
+            mpc_min_on_steps=mpc.get("min_on_steps", 0),
+            mpc_min_off_steps=mpc.get("min_off_steps", 0),
+            mpc_max_delta_pct_per_step=mpc.get("max_delta_pct_per_step", 100.0),
+            mpc_min_on_output_pct=mpc.get("min_on_output_pct", 25.0),
+            mpc_energy_price_irr_per_kwh=(mpc.get("energy_price_irr_per_kwh") or 0.0),
+            pid_kp=(config.get("pid", {}) or {}).get("kp", 20.0),
+            pid_ki=(config.get("pid", {}) or {}).get("ki", 5.0),
+            pid_kd=(config.get("pid", {}) or {}).get("kd", 1.0),
+            pid_derivative_on_measurement=bool(
+                (config.get("pid", {}) or {}).get("derivative_on_measurement", False)
+            ),
+            pid_derivative_filter_tau_hours=(
+                (config.get("pid", {}) or {}).get("derivative_filter_tau_hours", 0.0)
+            ),
             tariff_per_kwh=lab.get("tariff_per_kwh", 0.0),
             weather_profile=(
                 lab.get("weather_profile") or sim.get("weather_profile") or "kashan"

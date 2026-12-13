@@ -360,7 +360,22 @@ def run_case(
     )
 
     # Initialize advanced controllers
-    pid_controller = PIDController() if controller_type == "pid" else None
+    pid_cfg = config.get("pid", {}) or {}
+    pid_controller = (
+        PIDController(
+            kp=float(pid_cfg.get("kp", 20.0)),
+            ki=float(pid_cfg.get("ki", 5.0)),
+            kd=float(pid_cfg.get("kd", 1.0)),
+            derivative_on_measurement=bool(
+                pid_cfg.get("derivative_on_measurement", False)
+            ),
+            derivative_filter_tau_hours=float(
+                pid_cfg.get("derivative_filter_tau_hours", 0.0)
+            ),
+        )
+        if controller_type == "pid"
+        else None
+    )
     mpc_controller = None
     if controller_type == "mpc":
         ac_cfg = config.get("ac", {})
@@ -394,6 +409,16 @@ def run_case(
             comfort_band_c=tolerance,
             max_cooling_capacity_w=mpc_capacity,
             cop=mpc_cop,
+            optimizer=str(mpc_cfg.get("optimizer", "grid")),
+            min_on_steps=int(mpc_cfg.get("min_on_steps", 0)),
+            min_off_steps=int(mpc_cfg.get("min_off_steps", 0)),
+            max_delta_pct_per_step=float(mpc_cfg.get("max_delta_pct_per_step", 100.0)),
+            min_on_output_pct=float(mpc_cfg.get("min_on_output_pct", 25.0)),
+            energy_price_irr_per_kwh=(
+                float(mpc_cfg["energy_price_irr_per_kwh"])
+                if mpc_cfg.get("energy_price_irr_per_kwh") is not None
+                else None
+            ),
         )
     adaptive_controller = (
         AdaptiveSetpointController() if strategy == "adaptive" else None

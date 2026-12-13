@@ -203,7 +203,7 @@ def _kpi_record(
         "device_model": device_model,
         "ac_kind": summary["ac_kind"],
         "strategy": summary["strategy"],
-        "controller": summary["controller"],
+        "controller": controller,
         "evidence_level": "SIMULATED",
         "energy_evidence_level": summary["power_evidence_level"],
         "energy_kwh": round(energy, 6) if energy is not None else None,
@@ -237,6 +237,7 @@ def _run_one(
     week_start: str,
     week_mean_c: float,
     device_model: str | None = None,
+    controller_type: str | None = None,
 ) -> dict:
     rows, summary = run_case(
         config,
@@ -244,7 +245,7 @@ def _run_one(
         "baseline",
         weather_records=records,
         epw_start_index=start_index,
-        controller_type=controller,
+        controller_type=controller_type or controller,
     )
     return _kpi_record(
         config=config,
@@ -384,7 +385,83 @@ def _fmt(value: object) -> str:
     return str(value)
 
 
-def render_report(payload: dict, main_before: dict | None = None) -> str:
+def run_mpc_optimizer_comparison(
+    duration_hours: float = 168.0,
+    dt_minutes: float = 15.0,
+    canonical_start: int = CANONICAL_KASHAN_START,
+) -> dict:
+    """Grid (legacy) vs SLSQP MPC on the canonical Kashan week (R7)."""
+    parser = load_weather_by_profile("kashan")
+    header = parser.header
+    if header is None:
+        raise ValueError("هدر EPW کاشان خوانده نشد.")
+    week_len = round(duration_hours)
+    canonical_records = parser.records[canonical_start:]
+    canonical_mean = round(
+        sum(r.dry_bulb_c for r in canonical_records[:week_len]) / week_len, 6
+    )
+    base = _base_config(
+        duration_hours, dt_minutes, header.location.latitude, header.location.longitude
+    )
+    slsqp_config = json.loads(json.dumps(base))
+    slsqp_config["mpc"].update(
+        {
+            "optimizer": "slsqp",
+            "min_on_steps": 2,
+            "min_off_steps": 2,
+            "max_delta_pct_per_step": 40.0,
+            "energy_price_irr_per_kwh": 13256.0,
+        }
+    )
+    cases: list[dict] = []
+    for ac_kind in ("fixed_speed", "inverter"):
+        cases.append(
+            _run_one(
+                base,
+                ac_kind,
+                "mpc_grid",
+                parser.records,
+                canonical_start,
+                "mpc_optimizer_comparison",
+                "kashan",
+                canonical_records[0].timestamp.isoformat(),
+                canonical_mean,
+                controller_type="mpc",
+            )
+        )
+        cases.append(
+            _run_one(
+                slsqp_config,
+                ac_kind,
+                "mpc_slsqp",
+                parser.records,
+                canonical_start,
+                "mpc_optimizer_comparison",
+                "kashan",
+                canonical_records[0].timestamp.isoformat(),
+                canonical_mean,
+                controller_type="mpc",
+            )
+        )
+    return {
+        "seed": BENCHMARK_SEED,
+        "duration_hours": duration_hours,
+        "dt_minutes": dt_minutes,
+        "evidence_level": "SIMULATED",
+        "slsqp_settings": {
+            "min_on_steps": 2,
+            "min_off_steps": 2,
+            "max_delta_pct_per_step": 40.0,
+            "energy_price_irr_per_kwh": 13256.0,
+            "evidence": "ASSUMED marginal price (1405 supply-cost base)",
+        },
+        "cases": cases,
+    }
+
+
+def render_report(
+    payload: dict, main_before: dict | None = None, mpc_comparison: dict | None = None
+) -> str:
     """Render the Persian markdown benchmark report (before/after in R6)."""
     lines: list[str] = []
     lines.append("# BENCHMARK_RESULTS.md — نتایج بنچمارک (R6)")
@@ -482,6 +559,29 @@ def render_report(payload: dict, main_before: dict | None = None) -> str:
         "DECISION_LOG: D-R6-TZ مراجعه شود)."
     )
     lines.append("")
+    if mpc_comparison:
+        settings = mpc_comparison["slsqp_settings"]
+        lines.append("## مقایسه R7 — MPC شبکه‌ای (پیش‌فرض) در برابر SLSQP")
+        lines.append("")
+        lines.append(
+            "هفته کانونیکال کاشان؛ SLSQP با قیود صریح نرخ تغییر "
+            f"({settings['max_delta_pct_per_step']}٪/گام)، min-on/min-off "
+            f"({settings['min_on_steps']} گام) و قیمت نهایی "
+            f"{settings['energy_price_irr_per_kwh']} ریال/kWh "
+            f"({settings['evidence']}). کف ایمنی اتاق داغ در هر دو مسیر فعال بود."
+        )
+        lines.append("")
+        lines.append(
+            "| دستگاه | مسیر | انرژی (kWh) | ناآسایش (°C·h) | پیک۱۵ (kW) | استارت |"
+        )
+        lines.append("|---|---|---:|---:|---:|---:|")
+        for case in mpc_comparison["cases"]:
+            lines.append(
+                f"| {case['ac_kind']} | {case['controller']} "
+                f"| {_fmt(case['energy_kwh'])} | {_fmt(case['discomfort_degree_hours'])} "
+                f"| {_fmt(case['peak_15min_kw'])} | {case['compressor_starts']} |"
+            )
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -492,6 +592,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dt-minutes", type=float, default=15.0)
     parser.add_argument("--controllers", default="legacy,pid")
     parser.add_argument("--no-devices", action="store_true")
+    parser.add_argument("--mpc-comparison", action="store_true")
     parser.add_argument(
         "--json-out",
         default=str(REPO_ROOT / "results" / "benchmarks" / "benchmarks.json"),
@@ -500,6 +601,19 @@ def main(argv: list[str] | None = None) -> int:
         "--report-out", default=str(REPO_ROOT / "docs" / "BENCHMARK_RESULTS.md")
     )
     args = parser.parse_args(argv)
+    if args.mpc_comparison:
+        comparison = run_mpc_optimizer_comparison(
+            duration_hours=args.duration_hours, dt_minutes=args.dt_minutes
+        )
+        out = Path(args.json_out)
+        if out.name == "benchmarks.json":
+            out = out.with_name("mpc_r7_comparison.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(
+            json.dumps(comparison, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(f"mpc comparison cases={len(comparison['cases'])} json={out}")
+        return 0
     profiles = [p.strip() for p in args.profiles.split(",") if p.strip()]
     controllers = tuple(c.strip() for c in args.controllers.split(",") if c.strip())
     payload = run_benchmark(
@@ -521,7 +635,13 @@ def main(argv: list[str] | None = None) -> int:
         if main_before_path.is_file()
         else None
     )
-    report_out.write_text(render_report(payload, main_before), encoding="utf-8")
+    mpc_path = REPO_ROOT / "results" / "benchmarks" / "mpc_r7_comparison.json"
+    mpc_comparison = (
+        json.loads(mpc_path.read_text(encoding="utf-8")) if mpc_path.is_file() else None
+    )
+    report_out.write_text(
+        render_report(payload, main_before, mpc_comparison), encoding="utf-8"
+    )
     print(f"cases={len(payload['cases'])} json={json_out} report={report_out}")
     return 0
 

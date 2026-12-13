@@ -57,6 +57,9 @@ results/energyplus_xcheck/
 !results/benchmarks/
 results/benchmarks/*
 !results/benchmarks/*.json
+!results/sensitivity/
+results/sensitivity/*
+!results/sensitivity/*.json
 reports/*.md
 .reports/
 .pytest_cache/

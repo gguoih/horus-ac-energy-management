@@ -1,0 +1,87 @@
+{
+  "seed": 20261212,
+  "n_trajectories": 4,
+  "scenario": "canonical Kashan 24h from index 4704, fixed_speed, dt=15min",
+  "output": "energy_kwh (SIMULATED)",
+  "evidence_level": "SIMULATED",
+  "pid": {
+    "kp": {
+      "mu": 1.220824291874977,
+      "mu_star": 1.4834909447592652,
+      "sigma": 1.70760063700053
+    },
+    "ki": {
+      "mu": 3.5664280678619456,
+      "mu_star": 3.5664280678619456,
+      "sigma": 4.7064606412627406
+    },
+    "kd": {
+      "mu": -0.021797925410529828,
+      "mu_star": 0.03505481120893528,
+      "sigma": 0.04203549471029036
+    },
+    "ua_w_per_k": {
+      "mu": 17.154986573739542,
+      "mu_star": 17.154986573739542,
+      "sigma": 6.181635731888595
+    },
+    "thermal_capacity_wh_per_k": {
+      "mu": 6.59847407625665,
+      "mu_star": 6.59847407625665,
+      "sigma": 3.2521552564632796
+    },
+    "occupied_setpoint_c": {
+      "mu": -9.878224843957991,
+      "mu_star": 9.878224843957991,
+      "sigma": 3.042681237272207
+    }
+  },
+  "mpc": {
+    "horizon_hours": {
+      "mu": -0.5827149636163389,
+      "mu_star": 0.7692808316253776,
+      "sigma": 0.6972291856898203
+    },
+    "energy_weight": {
+      "mu": -0.980049457140435,
+      "mu_star": 0.980049457140435,
+      "sigma": 0.7159404644224897
+    },
+    "comfort_weight": {
+      "mu": 1.1530516092691911,
+      "mu_star": 1.1530516092691911,
+      "sigma": 1.4315411380938627
+    },
+    "ua_w_per_k": {
+      "mu": 16.475564546281554,
+      "mu_star": 16.475564546281554,
+      "sigma": 2.652679230013453
+    },
+    "thermal_capacity_wh_per_k": {
+      "mu": 8.455660785296246,
+      "mu_star": 8.455660785296246,
+      "sigma": 3.016526748995913
+    },
+    "occupied_setpoint_c": {
+      "mu": -10.244904816218591,
+      "mu_star": 10.244904816218591,
+      "sigma": 2.763369721076965
+    }
+  },
+  "pid_ranking": [
+    "ua_w_per_k",
+    "occupied_setpoint_c",
+    "thermal_capacity_wh_per_k",
+    "ki",
+    "kp",
+    "kd"
+  ],
+  "mpc_ranking": [
+    "ua_w_per_k",
+    "occupied_setpoint_c",
+    "thermal_capacity_wh_per_k",
+    "comfort_weight",
+    "energy_weight",
+    "horizon_hours"
+  ]
+}

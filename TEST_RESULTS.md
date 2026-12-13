@@ -129,3 +129,14 @@ MPC دورثابت (baseline) ‏۲۱٫۳۰۲ kWh با شاخص آسایش ۰٫�
 | `main.py` | تغییر عددی عمدی و مستند (جدول قبل/بعد در BENCHMARK_RESULTS.md): Legacy ثابت baseline ‏22.480→22.471 kWh، PID+Eco ثابت baseline ‏23.731→23.927 kWh، MPC اینورتر baseline ‏31.386→31.576 kWh — همه `SIMULATED` |
 | تست‌های جدید | `tests/test_benchmarks_r6.py` (۱۰ تست: برابری step_with_weather با EnhancedRoom، فعال‌بودن timestamp/DNI در production، opt-out، fallback فقط-GHI، رفت‌وبرگشت LabState، KPI پیک ۱۵دقیقه‌ای، انتخاب هفته گرم، عدم برون‌یابی هزینه، بازتولیدپذیری رانر، رگرسیون پرش سال TMYx در محور زمان) |
 | محدودیت ثبت‌شده | تفسیر UTC برای timestampهای naive EPW در NOAA (D-R6-TZ)؛ اثر اصلاح منطقه زمانی +0.071°C بر MAE اندازه‌گیری شد و اعمال نشد |
+
+## مرحله R7 — ارتقای موتور بهینه‌سازی (2026-12-13)
+
+| مورد | نتیجه |
+|----|-------|
+| PID | `derivative_on_measurement` و `derivative_filter_tau_hours` به‌صورت opt-in؛ پیش‌فرض دقیقاً قانون قدیمی. تست حذف kick با تغییر نقطه تنظیم و تضعیف اسپایک با tau سبز |
+| MPC | بهینه‌ساز `slsqp` با `LinearConstraint` صریح (نرخ تغییر، min-on/min-off گام اول از حالت به‌یادمانده) + قیمت نهایی opt-in (نرمال‌سازی 13256 ریال، ASSUMED)؛ پیش‌فرض `grid` و کف ایمنی 60/85% بدون رگرسیون (`test_mpc_safety.py` سبز). relaxation پیوسته قیود سوئیچینگ در docstring مستند است |
+| Morris | `acsim/sensitivity.py` (numpy-only، seed ‏20261212) + `scripts/run_sensitivity.py`؛ رتبه PID: UA > نقطه تنظیم > ظرفیت > ki > kp > kd؛ رتبه MPC: UA > نقطه تنظیم > ظرفیت > comfort_weight > energy_weight > horizon. خروجی `docs/SENSITIVITY_RESULTS.md` |
+| بنچمارک مجدد | اجرای پیش‌فرض R6 دوباره انجام شد و `benchmarks.json` بدون تغییر بازتولید شد (**۳۷ کیس**)؛ مقایسه grid/SLSQP روی هفته کانونیکال به گزارش افزوده شد: SLSQP انرژی +2.7~2.9%، آسایش یکسان، استارت اینورتر 10→2 (`SIMULATED`، بدون ادعای صرفه‌جویی) |
+| `main.py` | **بدون تغییر عددی** نسبت به پس از R6 (پیش‌فرض‌های grid/قانون قدیمی PID) — Legacy ثابت ‏22.471، PID ثابت ‏23.927، MPC ثابت ‏22.367، MPC اینورتر ‏31.576 kWh |
+| تست‌های جدید | `tests/test_controllers_r7.py` (۱۶ تست) |
