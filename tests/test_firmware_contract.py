@@ -10,7 +10,7 @@ from pathlib import Path
 from acsim.ir import list_supported_protocols
 
 ROOT = Path(__file__).resolve().parents[1]
-SKETCH = ROOT / "firmware" / "esp32_ac_node" / "ac_node.ino"
+SKETCH = ROOT / "firmware" / "esp32_ac_node" / "src" / "ac_node.ino"
 
 
 class TestFirmwareContract(unittest.TestCase):

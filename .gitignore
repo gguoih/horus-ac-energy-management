@@ -89,3 +89,6 @@ config_backup.json
 reference_unit_24000.previous.json
 *.py.bak
 webapp_built/
+
+# PlatformIO build artifacts (firmware/esp32_ac_node)
+firmware/esp32_ac_node/.pio/

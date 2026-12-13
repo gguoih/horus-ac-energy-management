@@ -163,3 +163,21 @@ MPC دورثابت (baseline) ‏۲۱٫۳۰۲ kWh با شاخص آسایش ۰٫�
 | وب/برابری JS | webapp: householdTariff1405 با باندهای دقیق پایتون + پریست تأمین + انتخاب شهر (فقط مختصات ASSUMED؛ EPW در مرورگر بارگذاری نمی‌شود و پروفایل سینوسی سنتیک می‌ماند — صادقانه در صفحه ذکر شد)؛ تست parity نود: مجموع ۶ حالت با پایتون تا 1e-6 نسبی و پرتاب خطا بالای الگو |
 | Pages | scripts/build_pages.py با قالب جدید موفق (خروجی ~4.8MB با Plotly درون‌خطی؛ فایل ساخته‌شده commit نمی‌شود، CI بازتولید می‌کند) |
 | تست‌های جدید | tests/test_dashboard_ui_r9.py (۵ تست واحد) + تست parity خانگی در test_pages_build.py + تست AppTest سلکتورهای آزمایشگاه در test_dashboard_apptest.py |
+
+## مرحله R10 — فریم‌ور ESP32 ‏(PlatformIO) و ‏KELON168 (2026-12-13)
+
+| مورد | نتیجه |
+|----|-------|
+| کامپایل محلی PlatformIO ‏6.2.0 | **موفق — هر دو env**: ‏`dht22` ‏SUCCESS (‏9:08) و `sht31` ‏SUCCESS (‏9:42)؛ پلتفرم `espressif32 @ ~9.0.0`، اسکچ در ‏`firmware/esp32_ac_node/src/ac_node.ino`. خطاهای واقعی کامپایل در مسیر اصلاح شدند: نام ‏`sendCarrierAC64` (مقدار ۶۴ بیتی BE)، ‏`sendMidea` (مقدار ۴۸ بیتی BE)، و ternary ‏float/nullptr در تله‌متری. فایل‌های ‏`.pio/build/*/firmware.bin` تولید شدند (در گیت ایگنور شده‌اند) |
+| CI | جاب ‏`firmware` در ‏`.github/workflows/ci.yml` ‏(ubuntu + کش ‏`~/.platformio` + ‏`pio run` هر دو env) |
+| سریالایزر KELON168 | ‏`acsim/ir/kelon.py` ‏(serialize-only): فریم ۲۱ بایتی با دو چک‌سام جمعی (Sum1 روی بایت‌های ۲..۱۲، Sum2 روی ۱۴..۱۹)؛ بردار دقیق ‏cool/25/auto در تست قفل شد؛ دمای هدف مجاز 16..31°C و خطای صریح خارج بازه |
+| دیتابیس دستگاه | رکورد Kelon K24INKH: ‏`protocol: null → "KELON168"`؛ بقیه رکوردها دست‌نخورده |
+| تست‌های جدید | ‏`tests/test_ir_kelon.py` ‏(۷ تست) + ‏`tests/test_r10_platformio.py` ‏(۳ تست: پین‌های ini، فرستنده واقعی بدون stub، سنسور دوگانه و گارد WDT) |
+| شمارش کلی | **‏469 passed، ‏1 skipped ‏(باینری EnergyPlus روی ماشین نیست)، ‏11 subtests**؛ ruff check/format و pyright تمیز؛ ‏`main.py` بدون تغییر عددی اجرا شد |
+| محدودیت صریح | کامپایل ≠ ارسال فیزیکی: ارسال واقعی IR و HIL ‏(R11b) نیازمند سخت‌افزار ESP32 است و ادعایی در این مورد مطرح نمی‌شود |
+
+## دوقلوی مجازی سه‌بعدی ‏(V0–V8، تگ ‏`v1.0.0-software`) — پیش از R10
+
+| مورد | نتیجه |
+|----|-------|
+| وب سه‌بعدی | صحنه Three.js مرورگری + مدل‌های GLB ‏CC0 وندور‌شده (بدون CDN در ران‌تایم)؛ فیزیک محیط در هر دو موتور JS و پایتون با تست parity ΔT کندانسور |

@@ -2,7 +2,7 @@
 
 مسیر پروژه: `C:\AC-ENERGY-MANAGEMENT\ac_energy_management_v0_1`
 تاریخ به‌روزرسانی: ۲۰۲۶-۱۲-۱۳ (دوقلوی مجازی سه‌بعدی V0–V8)
-حالت فعلی: نرم‌افزار کامل تا دستورهای اجرایی + حرفه‌ای‌سازی + دستور مادر (R9) + **دوقلوی مجازی سه‌بعدی وب (V0–V8، تگ `v1.0.0-software`)**؛ سخت‌افزار/HIL و کالیبراسیون واقعی (R11b) و کامپایل فریم‌ور (R10) باقی است. جزئیات: `docs/VIRTUAL_TWIN_REFERENCES.md`.
+حالت فعلی: نرم‌افزار کامل تا دستورهای اجرایی + حرفه‌ای‌سازی + دستور مادر (R9) + **دوقلوی مجازی سه‌بعدی وب (V0–V8، تگ `v1.0.0-software`)** + **فریم‌ور ESP32 ‏(PlatformIO، کامپایل موفق هر دو env) و سریالایزر KELON168 ‏(R10)**؛ سخت‌افزار/HIL و کالیبراسیون واقعی (R11b) باقی است. جزئیات: `docs/VIRTUAL_TWIN_REFERENCES.md`.
 
 ## ۱. وضعیت کلی
 
@@ -14,14 +14,14 @@
 | آداپتورهای IR | پیاده‌شده (سریال‌سازی) | GREE / CARRIER_AC / MIDEA در `acsim/ir/`؛ ارسال فیزیکی نیازمند ESP32 |
 | تحلیل انرژی | پیاده‌شده | `compare_summaries` + توان پیک/میانگین + هزینه با تعرفه اختیاری |
 | کالیبراسیون | پیاده‌شده | `acsim/calibration.py` — MAE/RMSE/bias، تقسیم زمانی، هم‌ترازسازی زمانی؛ در صفحه گزارشات |
-| تست‌ها | ۴۵۹ موفق + ۱ skip (باینری EnergyPlus روی ماشین نیست) | اجرای کامل ۲۰۲۶-۱۲-۱۳؛ شامل `tests/test_virtual_twin_v2.py` (۱۳ تست) و تست دارایی/بیلد سه‌بعدی |
+| تست‌ها | ۴۶۹ موفق + ۱ skip (باینری EnergyPlus روی ماشین نیست) | اجرای کامل ۲۰۲۶-۱۲-۱۳؛ شامل `tests/test_virtual_twin_v2.py` و تست‌های R10 ‏(`test_ir_kelon.py`، ‏`test_r10_platformio.py`) |
 | دوقلوی مجازی سه‌بعدی | پیاده‌شده (وب) | Three.js وندورشده + GLBهای CC0 ‏(یونیت داخلی/خارجی) در `webapp/assets/`؛ ساختمان پارامتریک، خورشید NOAA، پخش اجرای شبیه‌سازی، کلیک روی اجزا؛ فیزیک ریزاقلیم کندانسور/پنجره باز/طبقات در `acsim` با پیش‌فرض خنثی (خروجی `main.py` بدون تغییر) |
 | لینت/فرمت | ruff ۰ خطا (قفل‌شده در pyproject) | `select=["ALL"]` + رجیستر deviation ‏۵۲ کد؛ DTZ005 در ممیزی v2 رفع شد |
 | بسته‌بندی/CI | آماده | `pyproject.toml` + `.github/workflows/ci.yml`؛ اجرا پس از D2 (push) |
 | ممیزی و دستور نهایی | منتشر شده | `docs/PROJECT_AUDIT_v2.md` (شکاف G-01…G-18) + `docs/HORUS_DIRECTIVE_FINAL.md` (مراحل ۰–۷ با دروازه D1…D6) |
 | اجرای اصلی (`main.py`) | موفق | ۵ سناریو (Legacy/PID/MPC/Legacy+Eco/PID+Eco) |
 | داشبورد Streamlit (`app.py`) | کامل و تأییدشده | پورت ۸۵۰۲، HTTP 200؛ شامل کالیبراسیون و مقایسه تعرفه‌دار |
-| فریم‌ور ESP32 | مرجع طراحی (کامپایل‌نشده) | `firmware/esp32_ac_node/ac_node.ino` — فراخوانی‌های پروتکل IR هنوز stub با علامت VERIFY |
+| فریم‌ور ESP32 | کامپایل موفق (PlatformIO) | `firmware/esp32_ac_node/src/ac_node.ino` + ‏`platformio.ini`؛ هر دو env ‏(`dht22`، ‏`sht31`) با ‏IRremoteESP8266 ‏2.9.0 کامپایل شدند (۲۰۲۶-۱۲-۱۳) و در CI هم کامپایل می‌شوند؛ ارسال فیزیکی IR نیازمند سخت‌افزار و HIL ‏(R11b) است |
 | Git | منتشرشده روی GitHub خصوصی | مخزن ‏`gguoih/horus-ac-energy-management` (خصوصی)؛ ‏`main` push و با `git ls-remote` تأیید شده؛ ورود `gh` انجام نشده و لازم نبود (اعتبار از GCM ماشین) |
 | مخازن ابری | اسکریپت آماده، اجرا نشده | `scripts/cloudflare_tunnel.ps1` + سند `docs/CLOUDFLARE_TUNNEL_FA.md`؛ لاگین Cloudflare/GitHub با کاربر |
 

@@ -90,3 +90,21 @@ jobs:
         run: |
           uv run python scripts/build_pages.py
           test -f webapp/index.html
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/esp32_ac_node/platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install platformio==6.2.0
+      - name: Compile firmware (both sensor variants)
+        run: platformio run --project-dir firmware/esp32_ac_node

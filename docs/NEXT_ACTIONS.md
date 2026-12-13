@@ -21,7 +21,7 @@
 
 | # | اقدام | وابستگی |
 |---|-------|----------|
-| H-1 | کامپایل `firmware/esp32_ac_node/ac_node.ino` با نسخه مشخص IRremoteESP8266 و ثبت نسخه | نصب тулچین ESP32 |
+| H-1 | ~~کامپایل `firmware/esp32_ac_node/src/ac_node.ino`~~ انجام شد (R10، PlatformIO هر دو env موفق؛ در CI هم هست) | ارسال فیزیکی روی برد واقعی (HIL) |
 | H-2 | تکمیل فراخوانی‌های sendGree/sendCarrierAc64/sendMidea (علامت VERIFY در اسکچ) و حذف stubها | H-1 |
 | H-3 | تأیید bench فریم‌های IR در برابر ریموت اصلی (گیرنده دوم یا دوربین) | H-2 |
 | H-4 | اتصال توان‌سنج و تولید داده REAL_MEASURED | خرید قطعه |

@@ -8,6 +8,7 @@ from .base import IRAdapter, IRFrame, build_command_record
 from .carrier import CarrierAc64Adapter
 from .gree import GreeAdapter
 from .hisense import HisenseAudAdapter
+from .kelon import Kelon168Adapter
 from .lg import LgAdapter
 from .midea import MideaAdapter
 from .samsung import SamsungAcAdapter
@@ -22,6 +23,7 @@ _ADAPTERS: dict[str, IRAdapter] = {
     "MIDEA": MideaAdapter(),
     "SAMSUNG_AC": SamsungAcAdapter(),
     "HISENSE_AUD": HisenseAudAdapter(),
+    "KELON168": Kelon168Adapter(),
     "TCL112AC": Tcl112AcAdapter(),
 }
 
@@ -30,6 +32,7 @@ __all__ = [
     "GreeAdapter",
     "HisenseAudAdapter",
     "IRFrame",
+    "Kelon168Adapter",
     "LgAdapter",
     "MideaAdapter",
     "SamsungAcAdapter",

@@ -36,6 +36,7 @@
 | pyright | 1.1.414 | تایپ‌چک basic روی `acsim/` (۰ خطا؛ `reportMissingImports=none` چون PsychroLib اختیاری است) | فعال |
 | pre-commit | 4.7.0 | هوک‌های ruff-check/ruff-format/uv-lock با نسخه پین‌شده (`.pre-commit-config.yaml`) | فعال |
 | pip-audit (uvx) | جاری CI | ممیزی امنیتی وابستگی‌های قفل‌شده؛ نتیجه فاز ۱: no known vulnerabilities | فعال در CI |
+| platformio | 6.2.0 (pip در `.venv`) | بیلد فریم‌ور ESP32 ‏(`firmware/esp32_ac_node`)؛ پلتفرم espressif32 و کتابخانه‌ها پین‌شده در `platformio.ini`؛ نصب محلی مشروط به فضای دیسک (دروازه R10) | فعال — نتیجه کامپایل در TEST_RESULTS ثبت می‌شود |
 
 تصمیم فاز ۱: `requires-python>=3.12` (چون `scipy>=1.18` پایتون ۳٫۱۱ را پشتیبانی نمی‌کند)؛ ماتریس CI برابر 3.12/3.13. فایل‌های `requirements*.txt` از این پس خروجی `uv export` از `uv.lock` هستند و دستی ویرایش نمی‌شوند.
 
