@@ -65,11 +65,21 @@ a{color:#0F766E}
 <div class="row">
 <label>نوع کولر<select id="inAcKind"><option value="fixed_speed">دورثابت</option><option value="inverter">اینورتر</option></select></label>
 <label>کنترلر<select id="inController"><option value="legacy">ترموستات (Legacy)</option><option value="pid">PID</option><option value="mpc">MPC</option></select></label>
+<label>پروفایل آب‌وهوا (مختصات)<select id="inWeatherProfile"><option value="kashan">کاشان</option><option value="tehran">تهران (مهرآباد)</option><option value="ahvaz">اهواز</option><option value="bandar_abbas">بندرعباس</option><option value="rasht">رشت</option><option value="mashhad">مشهد</option></select></label>
+<label>پریست تعرفه<select id="inTariffPreset"><option value="user_flat">تخت کاربر</option><option value="supply_1405">هزینه تأمین ۱۴۰۵ (۱۳۲۵۶ ریال)</option><option value="household_1405">خانگی پلکانی ۱۴۰۵ (ماهانه)</option></select></label>
+<label>منطقه خانگی<select id="inHhRegion"><option value="ordinary">عادی</option><option value="hot1">منطقه گرم ۱</option><option value="hot2">منطقه گرم ۲</option><option value="hot3">منطقه گرم ۳</option><option value="hot4">منطقه گرم ۴</option></select></label>
+<label>ماه گرم منطقه<input id="inHhHot" type="checkbox" checked></label>
+<label>مصرف ماهانه (kWh/month)<input id="inMonthlyKwh" type="number" step="10" min="0" value="300"></label>
 <button id="btnRun" type="button">▶️ اجرای شبیه‌سازی</button>
 <button id="btnCompare" type="button" class="secondary">⚖️ مقایسه کنترلرها</button>
 <button id="btnUa" type="button" class="secondary">🧱 آزمایش عایق UA</button>
 </div>
 <p>با تغییر هر کنترل، شبیه‌سازی زنده اجرا می‌شود.</p>
+<p class="note">توجه: نسخه مرورگر فایل EPW را بارگذاری نمی‌کند؛ انتخاب «پروفایل آب‌وهوا» فقط عرض/طول جغرافیایی را تنظیم می‌کند (مختصات تقریبی شهرها، ASSUMED) و دمای بیرون همچنان با پروفایل سینوسی سنتیک ساخته می‌شود. داده واقعی شش شهر در نسخه پایتون/داشبورد Streamlit در دسترس است.</p>
+</section>
+
+<section class="card">
+<div id="householdOut" class="note">ماشین‌حساب خانگی ۱۴۰۵: پریست «خانگی پلکانی» را انتخاب کنید.</div>
 </section>
 
 <section class="card">
@@ -273,8 +283,45 @@ function simulateCase(p){
     peakCurrentA: (peakPowerW/0.85)/220.0
   };
 }
+const SUPPLY_COST_IRR_PER_KWH_1405 = 13256.0;
+const HOUSEHOLD_BANDS_1405 = {
+  ordinary: [[0, 100, 0.146], [100, 200, 0.17], [200, 300, 0.365]],
+  hot4: [[0, 100, 0.128], [100, 200, 0.151], [200, 300, 0.26], [300, 450, 0.42]],
+  hot3: [[0, 600, 0.122]],
+  hot2: [[0, 1000, 0.107], [1000, 1500, 0.25]],
+  hot1: [[0, 1000, 0.048], [1000, 2000, 0.054], [2000, 2500, 0.06]]
+};
+function householdTariff1405(region, hotSeason, monthlyKwh){
+  if (!Object.prototype.hasOwnProperty.call(HOUSEHOLD_BANDS_1405, region)) throw new Error("unknown region: " + region);
+  const total = Number(monthlyKwh);
+  if (!Number.isFinite(total) || total < 0) throw new Error("monthly_kwh must be finite and >= 0");
+  const bands = (region === "ordinary" || !hotSeason) ? HOUSEHOLD_BANDS_1405.ordinary : HOUSEHOLD_BANDS_1405[region];
+  const limit = bands[bands.length - 1][1];
+  if (total > limit) throw new Error("مصرف بالاتر از حد جدول زیر الگو است (فاز 5c)");
+  const rows = [];
+  let costTotal = 0;
+  for (const b of bands){
+    const inBand = Math.max(0, Math.min(total, b[1]) - b[0]);
+    if (inBand <= 0) continue;
+    const price = b[2] * SUPPLY_COST_IRR_PER_KWH_1405;
+    const cost = inBand * price;
+    costTotal += cost;
+    rows.push({lowerKwh: b[0], upperKwh: b[1], kwhInBand: inBand, multiplier: b[2], pricePerKwhIrr: price, costIrr: cost});
+  }
+  return {region: region, hotSeason: !!hotSeason, monthlyKwh: total,
+    supplyCostIrrPerKwh: SUPPLY_COST_IRR_PER_KWH_1405, effectiveDate: "1405-02-01",
+    bands: rows, totalCostIrr: costTotal, provenance: "REFERENCE_DATA"};
+}
+const WEATHER_PROFILES_JS = {
+  kashan: {labelFa: "کاشان", latDeg: 33.98, lonDeg: 51.44},
+  tehran: {labelFa: "تهران (مهرآباد)", latDeg: 35.42, lonDeg: 51.33},
+  ahvaz: {labelFa: "اهواز", latDeg: 31.32, lonDeg: 48.67},
+  bandar_abbas: {labelFa: "بندرعباس", latDeg: 27.22, lonDeg: 56.27},
+  rasht: {labelFa: "رشت", latDeg: 37.28, lonDeg: 49.58},
+  mashhad: {labelFa: "مشهد", latDeg: 36.24, lonDeg: 59.60}
+};
 if (typeof module !== "undefined" && module.exports){
-  module.exports = {solarPosition, extraterrestrial, airMass, clearSky, outdoorAt, createPid, mpcPct, simulateCase};
+  module.exports = {solarPosition, extraterrestrial, airMass, clearSky, outdoorAt, createPid, mpcPct, simulateCase, householdTariff1405, HOUSEHOLD_BANDS_1405, SUPPLY_COST_IRR_PER_KWH_1405, WEATHER_PROFILES_JS};
 }
 // === CORE END ===
 </script>
@@ -305,8 +352,23 @@ function readParams(){
   };
 }
 function fmt(v, nd){ return Number.isFinite(v) ? v.toFixed(nd) : "UNKNOWN"; }
+function renderHousehold(){
+  const out = $("householdOut");
+  if (!out) return;
+  if ($("inTariffPreset").value !== "household_1405"){
+    out.textContent = "ماشین‌حساب خانگی ۱۴۰۵: پریست «خانگی پلکانی» را انتخاب کنید.";
+    return;
+  }
+  try {
+    const r = householdTariff1405($("inHhRegion").value, $("inHhHot").checked, num("inMonthlyKwh", 300));
+    out.textContent = "هزینه ماهانه برآوردی خانوار ( REFERENCE_DATA، تا الگوی مصرف): " + Math.round(r.totalCostIrr).toLocaleString("en-US") + " ریال — باندها: " + r.bands.length;
+  } catch (err) {
+    out.textContent = "محاسبه خانگی ممکن نیست: " + err.message;
+  }
+}
 function runAndRender(){
   if (typeof Plotly === "undefined"){ $("chartTemp").textContent = "Plotly بارگذاری نشد."; return null; }
+  renderHousehold();
   const res = simulateCase(readParams());
   $("kpiEnergy").textContent = fmt(res.energyKwh, 2) + " kWh";
   $("kpiMean").textContent = fmt(res.meanIndoorC, 2) + " °C";
@@ -357,6 +419,15 @@ $("btnUa").addEventListener("click", uaSweep);
 $("controls").addEventListener("input", function(){ runAndRender(); });
 $("inController").addEventListener("change", function(){ runAndRender(); });
 $("inAcKind").addEventListener("change", function(){ runAndRender(); });
+$("inWeatherProfile").addEventListener("change", function(){
+  const prof = WEATHER_PROFILES_JS[$("inWeatherProfile").value];
+  if (prof){ $("inLat").value = prof.latDeg; $("inLon").value = prof.lonDeg; }
+  runAndRender();
+});
+$("inTariffPreset").addEventListener("change", function(){
+  if ($("inTariffPreset").value === "supply_1405"){ $("inTariffFlat").value = SUPPLY_COST_IRR_PER_KWH_1405; }
+  runAndRender();
+});
 runAndRender();
 </script>
 </body>

@@ -108,3 +108,28 @@ def test_lab_page_runs_controller_comparison() -> None:
     assert len(at.exception) == 0
     assert at.session_state["lab_experiments"]
     assert len(at.download_button) >= 1
+
+
+def _set_selectbox(at: AppTest, label_part: str, value: str) -> None:
+    for widget in at.selectbox:
+        if label_part in widget.label:
+            widget.set_value(value)
+            return
+    raise AssertionError(f"سلکت‌باکس «{label_part}» یافت نشد")
+
+
+def test_lab_weather_profile_and_household_tariff_ui() -> None:
+    at = AppTest.from_file(APP_PATH, default_timeout=180).run()
+    at.sidebar.radio[0].set_value("آزمایشگاه مهندسی").run()
+    assert len(at.exception) == 0
+    _set_selectbox(at, "پروفایل آب‌وهوا", "ahvaz")
+    at.run()
+    assert len(at.exception) == 0
+    assert at.session_state["lab_state_dict"]["weather_profile"] == "ahvaz"
+    _set_selectbox(at, "پریست تعرفه", "household_1405")
+    at.run()
+    assert len(at.exception) == 0
+    assert len(at.dataframe) >= 1
+    _click_button(at, "اجرای آزمایش تکی")
+    assert len(at.exception) == 0
+    assert at.session_state["lab_last_summary"]

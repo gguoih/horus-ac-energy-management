@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from acsim.tariff import household_monthly_cost_1405
 from scripts.build_pages import PLACEHOLDER, build_pages
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,3 +87,57 @@ def test_js_core_physics(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert "NODE_CORE_OK" in result.stdout
+
+
+HOUSEHOLD_PARITY_SCRIPT = r"""
+const core = require(process.argv[2]);
+const cases = [
+  ["ordinary", false, 250],
+  ["hot4", true, 400],
+  ["hot2", true, 1200],
+  ["hot1", true, 2400],
+  ["hot3", true, 600],
+  ["ordinary", true, 300]
+];
+const out = cases.map(function(c){
+  return core.householdTariff1405(c[0], c[1], c[2]).totalCostIrr;
+});
+let threw = false;
+try { core.householdTariff1405("ordinary", false, 9999); } catch (e) { threw = true; }
+console.log(JSON.stringify({totals: out, threw: threw}));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node در دسترس نیست")
+def test_js_household_tariff_parity(tmp_path: Path) -> None:
+    import json
+
+    core = tmp_path / "core.cjs"
+    core.write_text(_extract_core(), encoding="utf-8")
+    script = tmp_path / "check_household.cjs"
+    script.write_text(HOUSEHOLD_PARITY_SCRIPT, encoding="utf-8")
+    node = shutil.which("node")
+    assert node is not None
+    result = subprocess.run(  # noqa: S603
+        [node, str(script), str(core)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout.strip().splitlines()[-1])
+    assert payload["threw"] is True
+    cases = [
+        ("ordinary", False, 250.0),
+        ("hot4", True, 400.0),
+        ("hot2", True, 1200.0),
+        ("hot1", True, 2400.0),
+        ("hot3", True, 600.0),
+        ("ordinary", True, 300.0),
+    ]
+    assert len(payload["totals"]) == len(cases)
+    for js_total, (region, hot, kwh) in zip(payload["totals"], cases, strict=True):
+        py_total = household_monthly_cost_1405(region, hot, kwh)
+        assert abs(float(js_total) - py_total) <= 1e-6 * max(1.0, py_total)

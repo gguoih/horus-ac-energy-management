@@ -18,7 +18,7 @@ import copy
 import json
 import math
 import sys
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,10 @@ try:
     from acsim.live_report import read_status
     from acsim.simulation import compare_summaries, run_all, run_case
     from acsim.solar import clearsky_irradiance, solar_position
-    from acsim.tariff import TariffPlan, TouBand
+    from acsim.tariff import (
+        IRAN_1405_SUPPLY_COST_IRR_PER_KWH,
+        household_tariff_1405,
+    )
     from acsim.thermal_flows import steady_state_indoor_c
     from acsim.uncertainty import (
         DEFAULT_SPECS,
@@ -45,8 +48,16 @@ try:
         monte_carlo_to_json_text,
     )
     from acsim.visual3d import build_room_figure
-    from acsim.weather import load_kashan_weather, load_weather_csv
+    from acsim.weather import (
+        load_weather_by_profile,
+        load_weather_csv,
+    )
     from acsim.weather.csv_weather import CsvWeatherRecord
+    from dashboard_ui.lab_helpers import EPW_LAB_START_INDEX
+    from dashboard_ui.lab_helpers import lab_experiment_row as _lab_experiment_row
+    from dashboard_ui.lab_helpers import lab_run_cost as _lab_run_cost
+    from dashboard_ui.lab_helpers import lab_weather_records as _lab_weather_records
+    from dashboard_ui.lab_helpers import load_profile_records as _load_profile_records
 
     ACSIM_AVAILABLE = True
     ACSIM_IMPORT_ERROR = ""
@@ -56,6 +67,19 @@ except Exception as exc:  # noqa: BLE001 — acsim missing/broken: fail loudly a
     # missing acsim symbol instead of a misleading NoneType call.
     ACSIM_AVAILABLE = False
     ACSIM_IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
+
+from dashboard_ui.charts import (
+    build_energy_comparison_figure,
+    build_experiment_energy_figure,
+    build_temperature_figure,
+)
+from dashboard_ui.helpers import (
+    HOUSEHOLD_REGION_LABELS_FA,
+    WEATHER_PROFILE_LABELS_FA,
+)
+from dashboard_ui.helpers import metric as _metric
+from dashboard_ui.helpers import positive_or_none as _positive_or_none
+from dashboard_ui.helpers import safe_float as _safe_float
 
 # ----- مسیرها -----
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -284,29 +308,6 @@ def _save_devices(devices: list[dict[str, Any]]) -> None:
         json.dumps(devices, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     st.session_state.devices = devices
-
-
-def _metric(label: str, value: str, unit: str = "") -> None:
-    st.metric(label=label, value=f"{value} {unit}".strip())
-
-
-def _safe_float(value: Any, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _positive_or_none(value: Any) -> float | None:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if 0 < number < float("inf") else None
-
-
-def _format_energy(kwh: float) -> str:
-    return f"{kwh:.3f} kWh"
 
 
 # =====================================================================
@@ -864,10 +865,21 @@ def page_simulation() -> None:
             "منبع داده آب‌وهوایی",
             options=["epw", "csv", "synthetic"],
             format_func=lambda s: {
-                "epw": "EPW کاشان (داده واقعی)",
+                "epw": "EPW (شش شهر TMYx)",
                 "csv": "فایل CSV کاربر",
                 "synthetic": "پروفایل دستی (سنتتیک)",
             }[s],
+        )
+        epw_profile = st.selectbox(
+            "پروفایل آب‌وهوا (EPW)",
+            options=list(WEATHER_PROFILE_LABELS_FA),
+            index=list(WEATHER_PROFILE_LABELS_FA).index("kashan"),
+            format_func=lambda p: WEATHER_PROFILE_LABELS_FA[p],
+            key="sim_epw_profile",
+        )
+        st.caption(
+            "پروفایل EPW فقط وقتی «منبع داده» روی EPW باشد استفاده می‌شود "
+            "(شش شهر TMYx؛ برچسب HISTORICAL_WEATHER)."
         )
 
     # ---- تنظیمات اتاق، برنامه حضور و آب‌وهوای دستی ----
@@ -1004,6 +1016,7 @@ def page_simulation() -> None:
                 "initial_indoor_c": float(initial_indoor_c),
                 "occupied_start_hour": float(occupied_start_hour),
                 "occupied_end_hour": float(occupied_end_hour),
+                "weather_profile": epw_profile,
             },
             "room": {
                 "ua_w_per_k": 180.0,
@@ -1068,7 +1081,7 @@ def page_simulation() -> None:
 
         if use_epw_flag:
             try:
-                load_kashan_weather()
+                load_weather_by_profile(epw_profile)
             except Exception as exc:  # noqa: BLE001
                 st.warning(
                     f"بارگذاری EPW شکست خورد: {exc}. از پروفایل سنتیک استفاده می‌شود."
@@ -1085,6 +1098,7 @@ def page_simulation() -> None:
                 config_data=config,
                 use_epw=use_epw_flag,
                 epw_start_index=0,
+                weather_profile=epw_profile,
                 controller_type=controller_type,
                 use_economizer=use_economizer,
                 weather_records=records,
@@ -1158,25 +1172,9 @@ def page_simulation() -> None:
 
         # نمودار مقایسه انرژی
         if len(df_sum) >= 1:
-            fig = go.Figure()
-            fig.add_trace(
-                go.Bar(
-                    x=df_sum.get("ac_kind", pd.Series([])).astype(str)
-                    + " / "
-                    + df_sum.get("strategy", pd.Series([])).astype(str),
-                    y=df_sum.get("energy_kwh", pd.Series([])),
-                    name="مصرف انرژی (kWh)",
-                    marker_color="#2563eb",
-                )
+            st.plotly_chart(
+                build_energy_comparison_figure(df_sum), use_container_width=True
             )
-            fig.update_layout(
-                title="مقایسه مصرف انرژی بین سناریوها",
-                xaxis_title="سناریو",
-                yaxis_title="انرژی (kWh)",
-                height=400,
-                template="plotly_white",
-            )
-            st.plotly_chart(fig, use_container_width=True)
 
         # محاسبه صرفه‌جویی (اگر هر دو سناریو وجود داشته باشند)
         baseline_row = df_sum[df_sum.get("strategy", "") == "baseline"]
@@ -1670,64 +1668,30 @@ def page_settings() -> None:
 # =====================================================================
 # صفحه: آزمایشگاه مهندسی
 # =====================================================================
-def _lab_weather_records(duration_hours: float) -> list:
-    base = datetime(2026, 7, 1, 12, 0)
-    count = math.ceil(duration_hours) + 1
-    return [
-        CsvWeatherRecord(
-            timestamp=base + timedelta(hours=i),
-            dry_bulb_c=38.0,
-            ghi_wh_m2=500.0,
-        )
-        for i in range(max(count, 2))
-    ]
-
-
-def _run_lab_case(state: LabState, **overrides: Any) -> tuple[list, dict]:
+def _run_lab_case(
+    state: LabState, use_epw_profile: bool = False, **overrides: Any
+) -> tuple[list, dict]:
     merged = LabState.from_dict({**state.to_dict(), **overrides})
-    rows, summary = run_case(
-        merged.to_config(),
-        merged.ac_kind,
-        merged.strategy,
-        weather_records=_lab_weather_records(merged.duration_hours),
-        controller_type=merged.controller_type,
-        use_economizer=merged.use_economizer,
-    )
+    if use_epw_profile:
+        rows, summary = run_case(
+            merged.to_config(),
+            merged.ac_kind,
+            merged.strategy,
+            weather_records=list(_load_profile_records(merged.weather_profile)),
+            epw_start_index=EPW_LAB_START_INDEX,
+            controller_type=merged.controller_type,
+            use_economizer=merged.use_economizer,
+        )
+    else:
+        rows, summary = run_case(
+            merged.to_config(),
+            merged.ac_kind,
+            merged.strategy,
+            weather_records=_lab_weather_records(merged.duration_hours),
+            controller_type=merged.controller_type,
+            use_economizer=merged.use_economizer,
+        )
     return rows, summary
-
-
-def _lab_experiment_row(label: str, summary: dict) -> dict:
-    return {
-        "label": label,
-        "energy_kwh": summary.get("energy_kwh"),
-        "mean_indoor_c": summary.get("mean_indoor_c"),
-        "final_indoor_c": summary.get("final_indoor_c"),
-        "occupied_overtemp_degree_hours": summary.get("occupied_overtemp_degree_hours"),
-        "compressor_starts": summary.get("compressor_starts"),
-    }
-
-
-def _lab_run_cost(state: LabState, rows: list, peak_price: float) -> float | None:
-    if TariffPlan is None or not rows:
-        return None
-    hours: list[float] = []
-    energies: list[float] = []
-    for row in rows:
-        if row.get("power_w") is None:
-            return None
-        hours.append((12.0 + float(row["time_h"])) % 24.0)
-        energies.append(float(row["power_w"]) * float(row["dt_h"]) / 1000.0)
-    bands = (
-        (TouBand(12.0, 18.0, float(peak_price)),)
-        if peak_price and float(peak_price) > 0
-        else ()
-    )
-    plan = TariffPlan(
-        flat_per_kwh=float(state.tariff_per_kwh),
-        tou_bands=bands,
-        provenance="USER_PROVIDED" if bands else "ASSUMED",
-    )
-    return plan.cost_for_steps(hours, energies)
 
 
 def page_lab() -> None:
@@ -1816,6 +1780,37 @@ def page_lab() -> None:
             min_value=0.0,
             value=0.0,
         )
+        tariff_preset = st.selectbox(
+            "پریست تعرفه",
+            options=["user_flat", "supply_1405", "household_1405"],
+            format_func=lambda x: {
+                "user_flat": "تخت کاربر (ورودی بالا)",
+                "supply_1405": "هزینه تأمین توانیر ۱۴۰۵ (تخت، REFERENCE_DATA)",
+                "household_1405": "خانگی پلکانی ۱۴۰۵ (ماشین‌حساب ماهانه)",
+            }[x],
+            key="lab_tariff_preset",
+        )
+        weather_options = ["synthetic", *WEATHER_PROFILE_LABELS_FA]
+        if "lab_weather_mode" not in st.session_state:
+            st.session_state["lab_weather_mode"] = "synthetic"
+        if st.session_state["lab_weather_mode"] not in weather_options:
+            st.session_state["lab_weather_mode"] = "synthetic"
+        weather_mode = st.selectbox(
+            "پروفایل آب‌وهوا",
+            options=weather_options,
+            format_func=lambda x: (
+                "سنتیک (پروفایل دستی آزمایشگاه)"
+                if x == "synthetic"
+                else f"EPW — {WEATHER_PROFILE_LABELS_FA[x]}"
+            ),
+            key="lab_weather_mode",
+        )
+        if weather_mode != "synthetic":
+            st.caption(
+                f"حالت EPW: رکوردها از رکورد {EPW_LAB_START_INDEX} پروفایل "
+                f"«{WEATHER_PROFILE_LABELS_FA[weather_mode]}» شروع می‌شوند "
+                "(شروع میانه ژوئیه، ASSUMED)."
+            )
     dc1, dc2, dc3 = st.columns(3)
     with dc1:
         length_value = st.number_input(
@@ -1847,8 +1842,21 @@ def page_lab() -> None:
             "ac_kind": ac_kind,
             "controller_type": controller_value,
             "tariff_per_kwh": float(tariff_flat),
+            "weather_profile": (
+                weather_mode if weather_mode != "synthetic" else current.weather_profile
+            ),
         }
     )
+    use_epw_profile = weather_mode != "synthetic"
+    effective_flat: float | None = None
+    if tariff_preset == "supply_1405":
+        effective_flat = float(IRAN_1405_SUPPLY_COST_IRR_PER_KWH)
+        st.caption(
+            "پریست تأمین ۱۴۰۵: نرخ تخت "
+            f"{IRAN_1405_SUPPLY_COST_IRR_PER_KWH:,.0f} ریال/kWh "
+            "(ابلاغیه ۱۴۰۴/۱۱۰۴۰۶/۱۰۰، لازم‌الاجرا از ۱۴۰۵-۰۲-۰۱، "
+            "REFERENCE_DATA)؛ هزینه تأمین است، نه قبض نهایی خانوار."
+        )
     validation_errors = state.validate()
     if validation_errors:
         for _err in validation_errors:
@@ -1858,7 +1866,9 @@ def page_lab() -> None:
 
     if st.button("▶️ اجرای آزمایش تکی", use_container_width=True):
         try:
-            lab_rows, lab_summary = _run_lab_case(state)
+            lab_rows, lab_summary = _run_lab_case(
+                state, use_epw_profile=use_epw_profile
+            )
             st.session_state["lab_last_rows"] = lab_rows
             st.session_state["lab_last_summary"] = lab_summary
         except Exception as exc:  # noqa: BLE001
@@ -1882,7 +1892,14 @@ def page_lab() -> None:
             else "—",
         )
     cost_value = (
-        _lab_run_cost(state, last_rows, float(tariff_peak)) if last_rows else None
+        _lab_run_cost(
+            state,
+            last_rows,
+            float(tariff_peak),
+            flat_override=effective_flat,
+        )
+        if last_rows
+        else None
     )
     with _card_cols[2]:
         _metric(
@@ -1899,6 +1916,51 @@ def page_lab() -> None:
     with _card_cols[3]:
         _metric("جریان پیک تقریبی", peak_current_text)
 
+    if tariff_preset == "household_1405":
+        st.subheader("ماشین‌حساب تعرفه خانگی پلکانی ۱۴۰۵ (تا الگوی مصرف)")
+        hc1, hc2, hc3 = st.columns(3)
+        with hc1:
+            household_region = st.selectbox(
+                "منطقه خانگی (۱۴۰۵)",
+                options=list(HOUSEHOLD_REGION_LABELS_FA),
+                format_func=lambda r: HOUSEHOLD_REGION_LABELS_FA[r],
+                key="lab_household_region",
+            )
+        with hc2:
+            household_hot = st.checkbox(
+                "ماه گرم منطقه", value=True, key="lab_household_hot"
+            )
+        with hc3:
+            household_monthly_kwh = st.number_input(
+                "مصرف ماهانه متوسط (kWh/month)",
+                min_value=0.0,
+                value=300.0,
+                step=10.0,
+                key="lab_household_monthly_kwh",
+            )
+        try:
+            household_result = household_tariff_1405(
+                household_region,
+                bool(household_hot),
+                float(household_monthly_kwh),
+            )
+            st.dataframe(
+                pd.DataFrame(household_result["bands"]), use_container_width=True
+            )
+            _metric(
+                "هزینه ماهانه برآوردی خانوار",
+                f"{float(household_result['total_cost_irr']):,.0f}",
+                "ریال",
+            )
+            st.caption(
+                "برچسب REFERENCE_DATA؛ ابلاغیه "
+                "۱۴۰۴/۱۱۰۴۰۶/۱۰۰، لازم‌الاجرا از ۱۴۰۵-۰۲-۰۱. فقط جداول "
+                "«تا الگوی مصرف»؛ مصرف بالاتر از حد جدول خطا می‌دهد "
+                "(جداول پرمصرف بند ۱-۲ هنوز پیاده نشده‌اند، فاز 5c)."
+            )
+        except ValueError as exc:
+            st.warning(f"محاسبه خانگی ممکن نیست: {exc}")
+
     st.subheader("آزمایش‌های کنترلر و پارامتر")
     exp_cols = st.columns(3)
     experiments: dict = st.session_state.get("lab_experiments") or {}
@@ -1907,7 +1969,11 @@ def page_lab() -> None:
             try:
                 controller_rows = []
                 for ctl in ("legacy", "pid", "mpc"):
-                    c_rows, c_summary = _run_lab_case(state, controller_type=ctl)
+                    c_rows, c_summary = _run_lab_case(
+                        state,
+                        use_epw_profile=use_epw_profile,
+                        controller_type=ctl,
+                    )
                     controller_rows.append(_lab_experiment_row(ctl, c_summary))
                     if ctl == state.controller_type:
                         st.session_state["lab_last_rows"] = c_rows
@@ -1925,7 +1991,9 @@ def page_lab() -> None:
                 ua_rows = []
                 for factor in (0.5, 1.0, 2.0):
                     u_rows, u_summary = _run_lab_case(
-                        state, ua_w_per_k=float(state.ua_w_per_k) * factor
+                        state,
+                        use_epw_profile=use_epw_profile,
+                        ua_w_per_k=float(state.ua_w_per_k) * factor,
                     )
                     ua_rows.append(_lab_experiment_row(f"UA x{factor}", u_summary))
                     if factor == 1.0:
@@ -1943,7 +2011,11 @@ def page_lab() -> None:
             try:
                 sp_rows = []
                 for sp in (24.0, 25.0, 26.0, 27.0):
-                    s_rows, s_summary = _run_lab_case(state, occupied_setpoint_c=sp)
+                    s_rows, s_summary = _run_lab_case(
+                        state,
+                        use_epw_profile=use_epw_profile,
+                        occupied_setpoint_c=sp,
+                    )
                     sp_rows.append(_lab_experiment_row(f"{sp:g} C", s_summary))
                     if sp == float(state.occupied_setpoint_c):
                         st.session_state["lab_last_rows"] = s_rows
@@ -1961,39 +2033,14 @@ def page_lab() -> None:
         st.markdown(f"**آزمایش: {exp_title}**")
         df_exp = pd.DataFrame(exp_rows)
         st.dataframe(df_exp, use_container_width=True)
-        fig_bar = go.Figure(
-            data=[go.Bar(x=df_exp["label"], y=df_exp["energy_kwh"], name="انرژی")]
+        st.plotly_chart(
+            build_experiment_energy_figure(df_exp, exp_title),
+            use_container_width=True,
         )
-        fig_bar.update_layout(
-            title=f"{exp_title} — انرژی (SIMULATED)", yaxis_title="kWh"
-        )
-        st.plotly_chart(fig_bar, use_container_width=True)
 
     if last_rows:
         df_last = pd.DataFrame(last_rows)
-        fig_line = go.Figure()
-        fig_line.add_trace(
-            go.Scatter(
-                x=df_last["time_h"],
-                y=df_last["indoor_c"],
-                mode="lines+markers",
-                name="دمای داخل",
-            )
-        )
-        fig_line.add_trace(
-            go.Scatter(
-                x=df_last["time_h"],
-                y=df_last["setpoint_c"],
-                mode="lines",
-                name="ست‌پوینت",
-            )
-        )
-        fig_line.update_layout(
-            title="دمای داخل در آخرین اجرا (SIMULATED)",
-            xaxis_title="زمان (ساعت)",
-            yaxis_title="°C",
-        )
-        st.plotly_chart(fig_line, use_container_width=True)
+        st.plotly_chart(build_temperature_figure(df_last), use_container_width=True)
 
     st.subheader("کارت خورشیدی NOAA — کاشان (ESTIMATED برای آسمان صاف)")
     if solar_position is not None and clearsky_irradiance is not None:
@@ -2121,7 +2168,7 @@ def page_guide() -> None:
         "- **مدل حرارتی اتاق:** `Room` پایهٔ 1R1C و `EnhancedRoom` پیشرفته (رطوبت، نفوذ هوا، بار نهان).\n"
         "- **مدل کولر:** `FixedSpeedAC`/`InverterAC` پایه و نسخه‌های `Enhanced`؛ حالت‌ها: OFF/COOL/HEAT/FAN/DRY.\n"
         "- **کنترلرها:** Legacy (ترموستات)، PID، MPC، ست‌پوینت تطبیقی و Economizer.\n"
-        "- **آب‌وهوا:** پارسر EPW (کاشان TMYx، ۸۷۶۰ ردیف) و CSV کاربر با درون‌یابی زمانی بر اساس timestamp.\n"
+        "- **آب‌وهوا:** پارسر EPW (شش شهر TMYx کاشان/تهران/اهواز/بندرعباس/رشت/مشهد، هرکدام ۸۷۶۰ ردیف) و CSV کاربر با درون‌یابی زمانی بر اساس timestamp.\n"
         "- **نمای سه‌بعدی:** پیش‌نمایش Plotly از `acsim/visual3d.py` (داخل صفحهٔ شبیه‌سازی؛ دادهٔ SIMULATED)."
     )
 
