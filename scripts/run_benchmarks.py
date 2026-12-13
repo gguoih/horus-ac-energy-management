@@ -238,14 +238,17 @@ def _run_one(
     week_mean_c: float,
     device_model: str | None = None,
     controller_type: str | None = None,
+    strategy: str = "baseline",
+    use_economizer: bool = False,
 ) -> dict:
     rows, summary = run_case(
         config,
         ac_kind,
-        "baseline",
+        strategy,
         weather_records=records,
         epw_start_index=start_index,
         controller_type=controller_type or controller,
+        use_economizer=use_economizer,
     )
     return _kpi_record(
         config=config,

@@ -1,0 +1,53 @@
+{
+  "evidence_measured": "SYNTHETIC",
+  "evidence_simulated": "SIMULATED",
+  "true": {
+    "ua_w_per_k": 260.0,
+    "thermal_capacity_wh_per_k": 6500.0
+  },
+  "recovered": {
+    "ua_w_per_k": 259.9999999999986,
+    "thermal_capacity_wh_per_k": 6499.999999999979
+  },
+  "error_pct": {
+    "ua_w_per_k": 5.465713352000771e-13,
+    "thermal_capacity_wh_per_k": 3.218212021658054e-13
+  },
+  "n_eval": 7,
+  "metrics": {
+    "n": 168,
+    "n_predictors": 2,
+    "n_minus_p": 166,
+    "mae": 2.3684757858670005e-15,
+    "rmse": 4.453562287153607e-15,
+    "bias": 5.075305255429287e-16,
+    "max_abs_error": 1.4210854715202004e-14,
+    "mean_measured": 35.78326488878982,
+    "mean_simulated": 35.78326488878982,
+    "nmbe_pct": 1.4354345606758604e-15,
+    "cvrmse_pct": 1.2520687151997043e-14
+  },
+  "ashrae_g14_hourly": {
+    "period": "hourly",
+    "nmbe_pct": 1.4354345606758604e-15,
+    "cvrmse_pct": 1.2520687151997043e-14,
+    "nmbe_limit_pct": 10.0,
+    "cvrmse_limit_pct": 30.0,
+    "nmbe_within": true,
+    "cvrmse_within": true,
+    "compliant": true,
+    "evidence_level": "USER_PROVIDED_vs_SIMULATED"
+  },
+  "ashrae_g14_monthly": {
+    "period": "monthly",
+    "nmbe_pct": 1.4354345606758604e-15,
+    "cvrmse_pct": 1.2520687151997043e-14,
+    "nmbe_limit_pct": 5.0,
+    "cvrmse_limit_pct": 15.0,
+    "nmbe_within": true,
+    "cvrmse_within": true,
+    "compliant": true,
+    "evidence_level": "USER_PROVIDED_vs_SIMULATED"
+  },
+  "note": "Synthetic recovery validates calibration code only; G14 thresholds remain secondary-source (official text not owned)."
+}

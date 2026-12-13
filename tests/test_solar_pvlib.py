@@ -88,6 +88,35 @@ class TestPvlibEpwRead(unittest.TestCase):
                 delta=1.0,
             )
 
+    def test_read_epw_all_six_profiles_match_internal_parser(self):
+        # R8: pvlib read_epw cross-check for every TMYx profile.
+        from pathlib import Path
+
+        from acsim.weather.epw_parser import (
+            WEATHER_PROFILES,
+            load_weather_by_profile,
+        )
+
+        for name, profile in sorted(WEATHER_PROFILES.items()):
+            with self.subTest(profile=name):
+                epw_path = Path(profile.relative_path)
+                self.assertTrue(epw_path.is_file(), f"missing EPW: {epw_path}")
+                pv_data, _meta = pvlib.iotools.read_epw(str(epw_path))
+                ours = load_weather_by_profile(name).records
+                self.assertEqual(len(pv_data), 8760)
+                self.assertEqual(len(ours), 8760)
+                for idx in (0, 100, 1000, 5000, 8759):
+                    self.assertAlmostEqual(
+                        float(pv_data["temp_air"].iloc[idx]),
+                        ours[idx].dry_bulb_c,
+                        delta=0.2,
+                    )
+                    self.assertAlmostEqual(
+                        float(pv_data["ghi"].iloc[idx]),
+                        ours[idx].ghi_wh_m2 or 0.0,
+                        delta=1.0,
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()

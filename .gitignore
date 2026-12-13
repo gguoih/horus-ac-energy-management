@@ -60,6 +60,12 @@ results/benchmarks/*
 !results/sensitivity/
 results/sensitivity/*
 !results/sensitivity/*.json
+!results/comparative/
+results/comparative/*
+!results/comparative/*.json
+!results/calibration/
+results/calibration/*
+!results/calibration/*.json
 reports/*.md
 .reports/
 .pytest_cache/
