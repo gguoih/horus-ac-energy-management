@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -213,10 +215,41 @@ def test_3d_assets_exist_cc0_and_build_copies_them(tmp_path: Path) -> None:
     out = build_pages(tmp_path / "index.html")
     html = out.read_text(encoding="utf-8")
     assert (tmp_path / "assets" / "ac_indoor.glb").exists()
-    assert (tmp_path / "assets" / "addons" / "GLTFLoader.js").exists()
+    assert (tmp_path / "assets" / "addons" / "loaders" / "GLTFLoader.js").exists()
+    assert (tmp_path / "assets" / "addons" / "controls" / "OrbitControls.js").exists()
+    assert (
+        tmp_path / "assets" / "addons" / "utils" / "BufferGeometryUtils.js"
+    ).exists()
     assert "./assets/three.module.min.js" in html
     assert "scene3d" in html
     assert "unpkg.com/three" not in html
+
+
+def test_importmap_specifiers_resolve_to_vendored_files() -> None:
+    # Regression (live-site outage): dynamic imports like
+    # "three/addons/controls/OrbitControls.js" must resolve through the
+    # importmap to files that actually exist under webapp/assets.
+    template = (ROOT / "webapp" / "index.html").read_text(encoding="utf-8")
+    match = re.search(r'<script type="importmap">(.*?)</script>', template, re.DOTALL)
+    assert match is not None
+    imports = json.loads(match.group(1))["imports"]
+    for specifier in re.findall(r'import\("([^"]+)"\)', template):
+        matches = [
+            (prefix, target)
+            for prefix, target in imports.items()
+            if specifier.startswith(prefix)
+        ]
+        assert matches, specifier
+        prefix, target = max(matches, key=lambda item: len(item[0]))
+        resolved = target + specifier[len(prefix) :]
+        assert resolved.startswith("./assets/")
+        vendored = ROOT / "webapp" / resolved.removeprefix("./")
+        assert vendored.is_file(), f"{specifier} -> {resolved} missing"
+    # relative imports inside vendored addons must resolve too
+    for addon in (ROOT / "webapp" / "assets" / "addons").rglob("*.js"):
+        body = addon.read_text(encoding="utf-8")
+        for rel in re.findall(r"from\s+'(\.[^']+)'", body):
+            assert (addon.parent / rel).resolve().is_file(), (addon, rel)
 
 
 NODE_V2_SCRIPT = r"""
