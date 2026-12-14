@@ -17,7 +17,7 @@ from .canonical import EvidenceLevel, SensorMeasurement
 from .core import AcCommand
 from .ir import IRFrame, serialize_command
 
-TELEMETRY_KEYS = ("temp_c", "rh_pct", "power_w")
+TELEMETRY_KEYS = ("temp_c", "rh_pct", "power_w", "compressor_on", "safe_mode")
 
 
 def _optional_float(value: object, field_name: str) -> float | None:
@@ -66,6 +66,13 @@ def parse_telemetry_line(
             "پیام نود نه ack/error است و نه تله‌متری "
             f"(کلیدهای مورد انتظار: {', '.join(TELEMETRY_KEYS)})."
         )
+    # Firmware telemetry uses compressor_on/safe_mode (ac_node.ino
+    # sendTelemetry); ac_on/status are the power-meter node variants.
+    ac_on = _optional_bool(payload.get("ac_on", payload.get("compressor_on")), "ac_on")
+    status_raw: object = payload.get("status")
+    if status_raw is None and "safe_mode" in payload:
+        safe_mode = _optional_bool(payload.get("safe_mode"), "safe_mode")
+        status_raw = "safe_mode" if safe_mode else "ok" if safe_mode is False else None
     return SensorMeasurement(
         timestamp=timestamp or datetime.now(UTC).isoformat(),
         indoor_temp_c=_optional_float(payload.get("temp_c"), "temp_c"),
@@ -75,8 +82,8 @@ def parse_telemetry_line(
         cumulative_energy_kwh=_optional_float(payload.get("energy_kwh"), "energy_kwh"),
         evidence_level=evidence_level,
         device_id=_optional_str(payload.get("device_id"), "device_id"),
-        ac_on=_optional_bool(payload.get("ac_on"), "ac_on"),
-        connection_status=_optional_str(payload.get("status"), "status"),
+        ac_on=ac_on,
+        connection_status=_optional_str(status_raw, "status"),
     )
 
 

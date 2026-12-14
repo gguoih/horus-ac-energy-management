@@ -8,7 +8,7 @@ EPW Parser — ماژول خواندن و پردازش داده‌های آب‌
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from math import isfinite
 from pathlib import Path
 from typing import Any, cast
@@ -198,6 +198,12 @@ class EPWParser:
 
     def _parse_data(self, lines: list[str]) -> None:
         """پارس خطوط داده (بعد از ۸ خط هدر)"""
+        # زمان EPW ساعت محلی استاندارد است؛ آفست هدر (time_zone، ساعت) روی هر
+        # رکورد چسبانده می‌شود تا مسیر خورشیدی (solar_position) تبدیل درست
+        # محلی→UTC را انجام دهد (هم‌ارز قرارداد pvlib برای EPW).
+        tzinfo: timezone | None = None
+        if self.header is not None:
+            tzinfo = timezone(timedelta(hours=self.header.location.time_zone))
         for line_num, line in enumerate(lines, start=9):
             line = line.strip()
             if not line:
@@ -220,7 +226,9 @@ class EPWParser:
                 # EPW hours are 1-indexed (1-24), convert to 0-indexed
                 hour_0indexed = hour - 1
 
-                timestamp = datetime(year, month, day, hour_0indexed, minute)
+                timestamp = datetime(
+                    year, month, day, hour_0indexed, minute, tzinfo=tzinfo
+                )
 
                 def get_float(
                     idx: int, default: float = float("nan"), parts: list[str] = parts

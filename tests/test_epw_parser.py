@@ -165,6 +165,43 @@ class TestEPWParserSynthetic(unittest.TestCase):
         self.assertTrue(math.isnan(EPWParser._safe_float("not-a-number")))
         self.assertEqual(EPWParser._safe_float("12.5"), 12.5)
 
+    def test_records_carry_header_timezone(self):
+        # EPW timestamps are local standard time; the header time_zone (3.5 in
+        # the synthetic header, like Kashan +03:30) must ride on every record
+        # so solar_position converts local->UTC correctly.
+        from datetime import timedelta
+
+        tmp, path = _write_epw([*HEADER_LINES, _data_line(hour=13)])
+        self.addCleanup(tmp.cleanup)
+        parser = EPWParser(path).parse()
+        ts = parser.records[0].timestamp
+        self.assertIsNotNone(ts.tzinfo)
+        self.assertEqual(ts.utcoffset(), timedelta(hours=3.5))
+        self.assertEqual(ts.hour, 12)
+
+    def test_missing_timezone_defaults_to_utc_aware(self):
+        from datetime import timedelta
+
+        tmp, path = _write_epw([*MINIMAL_HEADER_LINES, _data_line(hour=13)])
+        self.addCleanup(tmp.cleanup)
+        parser = EPWParser(path).parse()
+        ts = parser.records[0].timestamp
+        self.assertIsNotNone(ts.tzinfo)
+        self.assertEqual(ts.utcoffset(), timedelta(hours=0))
+
+    def test_solar_elevation_at_local_noon_kashan_summer(self):
+        # Local noon in Kashan (33.98N) mid-July: sun elevation > 70 deg
+        # (pvlib SPA reference ~77 deg). Guards the D-R6-TZ regression where
+        # naive-as-UTC gave ~44 deg.
+        from acsim.solar import solar_position
+
+        tmp, path = _write_epw([*HEADER_LINES, _data_line(hour=13)])
+        self.addCleanup(tmp.cleanup)
+        parser = EPWParser(path).parse()
+        pos = solar_position(parser.records[0].timestamp, 33.98, 51.43)
+        self.assertGreater(pos.elevation_deg, 70.0)
+        self.assertLess(abs(pos.hour_angle_deg), 10.0)
+
 
 if __name__ == "__main__":
     unittest.main()

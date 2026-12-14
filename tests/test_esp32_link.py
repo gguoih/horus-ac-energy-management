@@ -33,6 +33,9 @@ class TestParseTelemetryLine(unittest.TestCase):
         self.assertEqual(measurement.indoor_rh_pct, 38.2)
         self.assertIsNone(measurement.active_power_w)
         self.assertEqual(measurement.evidence_level, EvidenceLevel.SYNTHETIC)
+        # firmware field names: compressor_on -> ac_on, safe_mode=false -> ok
+        self.assertTrue(measurement.ac_on)
+        self.assertEqual(measurement.connection_status, "ok")
 
     def test_null_values_allowed(self):
         line = '{"temp_c":null,"rh_pct":null,"compressor_on":false,"safe_mode":true}'
@@ -40,6 +43,8 @@ class TestParseTelemetryLine(unittest.TestCase):
         self.assertIsNotNone(measurement)
         self.assertIsNone(measurement.indoor_temp_c)
         self.assertIsNone(measurement.indoor_rh_pct)
+        self.assertFalse(measurement.ac_on)
+        self.assertEqual(measurement.connection_status, "safe_mode")
 
     def test_power_field_mapped(self):
         line = '{"temp_c":26.0,"power_w":1450}'
