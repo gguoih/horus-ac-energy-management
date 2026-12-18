@@ -339,7 +339,7 @@ python-dateutil==4.0.0
     #   jupyter-client
     #   matplotlib
     #   pandas
-python-discovery==1.9.11
+python-discovery==1.9.14
     # via virtualenv
 python-json-logger==4.2.0
     # via jupyter-events
