@@ -32,7 +32,7 @@ distlib==0.4.5
     # via virtualenv
 et-xmlfile==2.0.0
     # via openpyxl
-filelock==4.5.0
+filelock==4.6.1
     # via
     #   python-discovery
     #   virtualenv
