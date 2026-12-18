@@ -125,7 +125,7 @@ python-dateutil==4.0.0
     # via
     #   matplotlib
     #   pandas
-python-discovery==1.9.11
+python-discovery==1.9.14
     # via virtualenv
 python-multipart==0.0.34
     # via streamlit
