@@ -442,7 +442,7 @@ traitlets==5.16.1
     #   nbclient
     #   nbconvert
     #   nbformat
-turbohtml==1.16.5
+turbohtml==1.17.3
     # via nbconvert
 typing-extensions==4.16.0
     # via
